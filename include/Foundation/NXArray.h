@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXArray.h
  * @brief Defines an array class for storing ordered objects.
@@ -17,11 +18,12 @@
  *
  * \headerfile NXArray.h Foundation/Foundation.h
  */
-@interface NXArray : NXObject <JSONProtocol, CollectionProtocol> {
+@interface NXArray : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
 @private
   void **_data;   ///< Pointer to the array data
   size_t _length; ///< Current number of elements in the array
   size_t _cap;    ///< Capacity of the array data
+  unsigned long _mutations;
 }
 
 /**
@@ -121,6 +123,9 @@
  * are considered equivalent if their `isEqual:` method returns YES.
  */
 - (id)objectAtIndex:(unsigned int)index;
++ (NXArray *)arrayWithObjects:(const id *)objects count:(size_t)count;
+- (id)objectAtIndexedSubscript:(size_t)index;
+- (void)setObject:(id)object atIndexedSubscript:(size_t)index;
 
 /**
  * @brief Returns the index for the specified object.
@@ -197,3 +202,7 @@
     (id<NXConstantStringProtocol>)delimiter;
 
 @end
+
+#ifdef __clang__
+@compatibility_alias NSArray NXArray;
+#endif

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXString.h
  * @brief Defines the NXString class, which provides string manipulation
@@ -134,6 +135,7 @@
  * used in C-style string operations.
  */
 - (const char *)cStr;
+- (id)copy;
 
 /**
  * @brief Returns the length of the string.

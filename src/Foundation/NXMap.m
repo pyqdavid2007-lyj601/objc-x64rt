@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 #include <string.h>
@@ -123,6 +124,19 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
  */
 + (NXMap *)mapWithCapacity:(size_t)capacity {
   return [[[NXMap alloc] initWithCapacity:capacity] autorelease];
+}
+
++ (NXMap *)dictionaryWithObjects:(const id *)objects forKeys:(const id *)keys
+                          count:(size_t)count {
+  NXMap *map = [[self alloc] initWithCapacity:count];
+  for (size_t i = 0; i < count; ++i) {
+    if (!objects[i] || ![keys[i] conformsTo:@protocol(NXConstantStringProtocol)] ||
+        ![map setObject:objects[i] forKey:keys[i]]) {
+      [map release];
+      return nil;
+    }
+  }
+  return [map autorelease];
 }
 
 /**
@@ -255,6 +269,33 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   return _count;
 }
 
+- (unsigned long)countByEnumeratingWithState:(NXFastEnumerationState *)state
+                                     objects:(id *)buffer
+                                       count:(unsigned long)count {
+  sys_hashtable_iterator_t iter = {0};
+  _Static_assert(sizeof(iter) <= 4 * sizeof(unsigned long), "iterator exceeds enumeration state");
+  if (!state->state) {
+    state->mutationsPtr = &_mutations;
+    state->extra[4] = _mutations;
+  } else {
+    if (state->extra[4] != _mutations)
+      objc_enumerationMutation(self);
+    memcpy(&iter, state->extra, sizeof(iter));
+  }
+  sys_hashtable_iterator_t *cursor = &iter;
+  state->itemsPtr = buffer;
+  unsigned long n = 0;
+  while (n < count && state->state < _count) {
+    sys_hashtable_entry_t *entry = sys_hashtable_iterator_next(_data, &cursor);
+    if (!entry)
+      break;
+    buffer[n++] = entry->keyptr;
+    ++state->state;
+  }
+  memcpy(state->extra, &iter, sizeof(iter));
+  return n;
+}
+
 /**
  * @brief Returns the capacity of the map.
  *
@@ -338,6 +379,8 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   if (_data == nil) {
     return;
   }
+  if (_count)
+    ++_mutations;
 
   // First, iterate through all objects and release them
   sys_hashtable_iterator_t iter = {0};
@@ -396,9 +439,10 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
     // Existing key - check if value is different
     if (entry->value != (uintptr_t)anObject) {
       // Different value - release old, retain new
-      [(id)entry->value release];
-      [anObject retain];
-      entry->value = (uintptr_t)anObject;
+      id old = (id)entry->value;
+      entry->value = (uintptr_t)[anObject retain];
+      ++_mutations;
+      [old release];
     }
     // Same key, same value - no changes needed
   } else {
@@ -407,6 +451,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
     [anObject retain];
     entry->value = (uintptr_t)anObject;
     _count++;
+    ++_mutations;
   }
 
   return YES;
@@ -459,9 +504,21 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
 
   // Decrement the count
   _count--;
+  ++_mutations;
 
   // Successfully removed the object
   return YES;
+}
+
+- (id)objectForKeyedSubscript:(id)key {
+  return [self objectForKey:key];
+}
+
+- (void)setObject:(id)object forKeyedSubscript:(id)key {
+  if (object)
+    [self setObject:object forKey:key];
+  else
+    [self removeObjectForKey:key];
 }
 
 ///////////////////////////////////////////////////////////////////////////////

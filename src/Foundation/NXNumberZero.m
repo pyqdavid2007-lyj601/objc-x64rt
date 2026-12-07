@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXNumberZero.h"
 #include <Foundation/Foundation.h>
 
@@ -12,6 +13,12 @@ static NXNumberZero *zeroNumber;
 // NXNumberZero
 
 @implementation NXNumberZero
+
+- (void)dealloc {
+  if (zeroNumber == self)
+    zeroNumber = nil;
+  [super dealloc];
+}
 
 /**
  * @brief Get a singleton NXNumberZero representing the value zero.

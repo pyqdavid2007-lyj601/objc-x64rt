@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <objc/objc.h>
 
 @implementation NXConstantString
@@ -37,6 +38,10 @@
 
 - (id)retain {
   // NXConstantString is immutable, so we return self
+  return self;
+}
+
+- (id)copy {
   return self;
 }
 

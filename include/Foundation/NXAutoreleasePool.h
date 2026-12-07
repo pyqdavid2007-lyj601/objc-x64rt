@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXAutoreleasePool.h
  * @brief Defines the NXAutoreleasePool class for managing autoreleased objects.
@@ -30,9 +31,9 @@
 
   /**
    * @var _tail
-   * @brief A pointer to the last NXObject added to the stack.
+   * @brief The page containing the most recent autorelease entries.
    */
-  id _tail;
+  struct NXPoolPage *_tail;
 }
 
 /**

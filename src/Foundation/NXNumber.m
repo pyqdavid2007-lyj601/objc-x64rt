@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXNumberBool.h"
 #include "NXNumberInt16.h"
 #include "NXNumberInt32.h"
@@ -27,6 +28,17 @@ uint32_t NXRandUnsignedInt32() { return sys_random_uint32(); }
 // NXNumber
 
 @implementation NXNumber
+
++ (NXNumber *)numberWithChar:(signed char)value { return [self numberWithInt16:value]; }
++ (NXNumber *)numberWithUnsignedChar:(unsigned char)value { return [self numberWithUnsignedInt16:value]; }
++ (NXNumber *)numberWithShort:(short)value { return [self numberWithInt16:value]; }
++ (NXNumber *)numberWithUnsignedShort:(unsigned short)value { return [self numberWithUnsignedInt16:value]; }
++ (NXNumber *)numberWithInt:(int)value { return [self numberWithInt32:value]; }
++ (NXNumber *)numberWithUnsignedInt:(unsigned int)value { return [self numberWithUnsignedInt32:value]; }
++ (NXNumber *)numberWithLong:(long)value { return [self numberWithInt64:value]; }
++ (NXNumber *)numberWithUnsignedLong:(unsigned long)value { return [self numberWithUnsignedInt64:value]; }
++ (NXNumber *)numberWithLongLong:(long long)value { return [self numberWithInt64:value]; }
++ (NXNumber *)numberWithUnsignedLongLong:(unsigned long long)value { return [self numberWithUnsignedInt64:value]; }
 
 /**
  * @brief Create an NXNumber object with a boolean value.

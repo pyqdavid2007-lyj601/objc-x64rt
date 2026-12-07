@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXNumberBool.h"
 #include <Foundation/Foundation.h>
 
@@ -13,6 +14,14 @@ static NXNumberBool *falseNumber;
 // LIFECYCLE
 
 @implementation NXNumberBool
+
+- (void)dealloc {
+  if (trueNumber == self)
+    trueNumber = nil;
+  if (falseNumber == self)
+    falseNumber = nil;
+  [super dealloc];
+}
 
 /**
  * @brief Initialize an instance with a boolean value.

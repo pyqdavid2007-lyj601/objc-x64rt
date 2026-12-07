@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 
 /**
  * @file NXNumber.h
@@ -46,6 +47,17 @@ uint32_t NXRandUnsignedInt32();
  * \headerfile NXNumber.h Foundation/Foundation.h
  */
 @interface NXNumber : NXObject <JSONProtocol>
+
++ (NXNumber *)numberWithChar:(signed char)value;
++ (NXNumber *)numberWithUnsignedChar:(unsigned char)value;
++ (NXNumber *)numberWithShort:(short)value;
++ (NXNumber *)numberWithUnsignedShort:(unsigned short)value;
++ (NXNumber *)numberWithInt:(int)value;
++ (NXNumber *)numberWithUnsignedInt:(unsigned int)value;
++ (NXNumber *)numberWithLong:(long)value;
++ (NXNumber *)numberWithUnsignedLong:(unsigned long)value;
++ (NXNumber *)numberWithLongLong:(long long)value;
++ (NXNumber *)numberWithUnsignedLongLong:(unsigned long long)value;
 
 /**
  * @brief Creates a new NXNumber instance with a boolean value.
@@ -168,3 +180,7 @@ uint32_t NXRandUnsignedInt32();
 - (uint64_t)unsignedInt64Value;
 
 @end
+
+#ifdef __clang__
+@compatibility_alias NSNumber NXNumber;
+#endif

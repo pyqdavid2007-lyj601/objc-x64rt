@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXZone+arena.h"
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
@@ -48,6 +49,7 @@ static id defaultZone = nil;
   }
 
   // Initialize the object properly
+  memset(zone, 0, alignedObjectSize);
   object_setClass(zone, self);
 
   // Set up instance variables
@@ -68,6 +70,8 @@ static id defaultZone = nil;
  * Deallocate the zone, freeing the allocated memory.
  */
 - (void)dealloc {
+  [super dealloc]; // Detach weak handles before checking this zone's allocations.
+
   // Sanity check: ensure no active allocations
   if (_count != 0) {
     sys_panicf("[NXZone dealloc] called with %zu active allocations", _count);
@@ -80,9 +84,6 @@ static id defaultZone = nil;
 
   // Make copy of the root arena pointer
   objc_arena_t *root = (objc_arena_t *)_root;
-
-  // Call superclass dealloc
-  [super dealloc];
 
   // Free the linked list of arenas associated with this zone
   objc_arena_delete(root);

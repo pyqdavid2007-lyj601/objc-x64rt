@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXConstantString.h
  * @brief Defines the NXConstantString class for constant strings.
@@ -30,6 +31,7 @@
  * @return A pointer to the null-terminated C-string.
  */
 - (const char *)cStr;
+- (id)copy;
 
 /**
  * @brief Returns the length of the constant string.

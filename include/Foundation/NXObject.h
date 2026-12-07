@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXObject.h
  * @brief Defines the NXObject class, the base class for the Foundation
@@ -8,6 +9,8 @@
  * Object class with zone-based memory management capabilities.
  */
 #pragma once
+
+@class NXWeakReference;
 
 /**
  * @brief The base class for objects in the Foundation framework.
@@ -31,13 +34,16 @@
    * @var _retain
    * @brief The retain count of the object.
    */
-  unsigned short _retain;
+  size_t _retain;
 
   /**
    * @var _next
-   * @brief The next object in an autorelease pool.
+   * @brief Reserved ivar retained for existing subclasses.
    */
   id _next;
+@private
+  NXWeakReference *_weakReference;
+  struct NXWeakSlot *_weakSlots;
 }
 
 /**
@@ -71,4 +77,14 @@
  */
 - (id)autorelease;
 
+/** Returns an autoreleased handle that becomes nil-valued before deallocation. */
+- (NXWeakReference *)weakReference;
+
+@end
+
+@interface NXWeakReference : NXObject {
+@package
+  NXObject *_object;
+}
+- (NXObject *)object;
 @end

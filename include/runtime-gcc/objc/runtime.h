@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file runtime.h
  * @brief Defines the core types and functions of the Objective-C runtime.
@@ -222,6 +223,8 @@ BOOL class_respondsToSelector(Class cls, SEL sel);
  * @return A C-string representing the selector's name.
  */
 const char *sel_getName(SEL sel);
+
+void objc_enumerationMutation(id collection);
 
 /**
  * @brief Returns the name of a protocol.

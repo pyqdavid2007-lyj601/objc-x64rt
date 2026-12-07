@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 AND MIT-0
+# Modified by objc-x64rt.
 set(NAME "Foundation")
 
 add_library(${NAME} STATIC
@@ -37,4 +38,15 @@ target_include_directories(${NAME} PRIVATE
 target_link_libraries(${NAME} PUBLIC
     objc-gcc
 )
+
+if(RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
+   AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF"
+   AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$")
+    add_library(FoundationWeakLocals INTERFACE)
+    target_link_libraries(FoundationWeakLocals INTERFACE Foundation)
+    target_compile_options(FoundationWeakLocals INTERFACE
+        "$<$<COMPILE_LANGUAGE:OBJC>:-Xclang=-fobjc-runtime-has-weak;-Xclang=-fobjc-weak>")
+    # Clang emits weak imports, which alone do not extract a static archive member.
+    target_link_options(FoundationWeakLocals INTERFACE "LINKER:-u,objc_initWeak")
+endif()
 

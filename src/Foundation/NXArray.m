@@ -1,7 +1,13 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 #include <stdarg.h>
+
+static BOOL can_insert(NXArray *array, id object) {
+  return object != array && !([object conformsTo:@protocol(CollectionProtocol)] &&
+                              [(id<CollectionProtocol>)object containsObject:array]);
+}
 
 @implementation NXArray
 
@@ -154,6 +160,19 @@
   return [[[NXArray alloc] initWithCapacity:capacity] autorelease];
 }
 
++ (NXArray *)arrayWithObjects:(const id *)objects count:(size_t)count {
+  if (count > SIZE_MAX / sizeof(id))
+    return nil;
+  NXArray *array = [[self alloc] initWithCapacity:count];
+  for (size_t i = 0; i < count; ++i) {
+    if (!objects[i] || ![array append:objects[i]]) {
+      [array release];
+      return nil;
+    }
+  }
+  return [array autorelease];
+}
+
 /**
  * @brief Returns a new NXArray instance with the specified objects.
  */
@@ -253,6 +272,43 @@
   return _data[index];
 }
 
+- (id)objectAtIndexedSubscript:(size_t)index {
+  objc_assert(index < _length);
+  return _data[index];
+}
+
+- (void)setObject:(id)object atIndexedSubscript:(size_t)index {
+  objc_assert(index <= _length);
+  if (index == _length) {
+    [self append:object];
+  } else if (object && _data[index] != object && can_insert(self, object)) {
+    id old = _data[index];
+    _data[index] = [object retain];
+    ++_mutations;
+    [old release];
+  }
+}
+
+- (unsigned long)countByEnumeratingWithState:(NXFastEnumerationState *)state
+                                     objects:(id *)buffer
+                                       count:(unsigned long)count {
+  (void)buffer;
+  if (!state->state) {
+    state->mutationsPtr = &_mutations;
+    state->extra[0] = _mutations;
+  } else if (state->extra[0] != _mutations) {
+    objc_enumerationMutation(self);
+  }
+  size_t remaining = _length - state->state;
+  if (count > remaining)
+    count = remaining;
+  if (count) {
+    state->itemsPtr = (id *)(_data + state->state);
+    state->state += count;
+  }
+  return count;
+}
+
 /**
  * @brief Return the JSON string representation of the array.
  */
@@ -348,16 +404,8 @@
  */
 - (BOOL)append:(id<RetainProtocol, ObjectProtocol>)object {
   objc_assert(object);
-
-  // We cannot insert if we're trying to insert 'self' because
-  // that would create a circular reference
-  if (object == self) {
+  if (!can_insert(self, object))
     return NO;
-  } else if ([object conformsTo:@protocol(CollectionProtocol)]) {
-    if ([(id<CollectionProtocol>)object containsObject:self]) {
-      return NO; // Prevent inserting collections directly
-    }
-  }
 
   // Check if we need to grow the capacity
   if (_length >= _cap) {
@@ -373,6 +421,7 @@
   objc_assert(_length < _cap); // Ensure we have space
   _data[_length] = [object retain];
   _length++;
+  ++_mutations;
 
   // Return YES to indicate success
   return YES;
@@ -386,15 +435,8 @@
   objc_assert(object);
   objc_assert(index <= _length); // Ensure index is within bounds
 
-  // We cannot insert if we're trying to insert 'self' because
-  // that would create a circular reference
-  if (object == self) {
+  if (!can_insert(self, object))
     return NO;
-  } else if ([object conformsTo:@protocol(CollectionProtocol)]) {
-    if ([(id<CollectionProtocol>)object containsObject:self]) {
-      return NO; // Prevent inserting collections directly
-    }
-  }
 
   // Check if we need to grow the capacity
   if (_length >= _cap) {
@@ -416,6 +458,7 @@
   objc_assert(_length < _cap); // Ensure we have space
   _data[index] = [object retain];
   _length++;
+  ++_mutations;
 
   // Return YES to indicate success
   return YES;
@@ -468,6 +511,7 @@
   sys_memmove(&_data[index], &_data[index + 1],
               (_length - index - 1) * sizeof(void *));
   _length--;
+  ++_mutations;
 
   // Return YES to indicate success
   return YES;
@@ -477,6 +521,8 @@
  * @brief Removes all objects from the array.
  */
 - (void)removeAllObjects {
+  if (_length)
+    ++_mutations;
   // Release all objects in the array
   if (_data != NULL) {
     size_t i;

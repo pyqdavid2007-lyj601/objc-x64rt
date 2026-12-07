@@ -1,9 +1,16 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 
 // Define the current autorelease pool class
 static id defaultPool = nil;
+
+struct NXPoolPage {
+  struct NXPoolPage *previous;
+  size_t used;
+  id objects[32];
+};
 
 @implementation NXAutoreleasePool
 
@@ -21,7 +28,7 @@ static id defaultPool = nil;
     _prev = defaultPool;
 
     // Initialize the tail to nil
-    _tail = nil;
+    _tail = NULL;
 
     // Set the current pool as the new default pool
     defaultPool = self;
@@ -69,41 +76,65 @@ static id defaultPool = nil;
   }
 
   @synchronized(self) {
-    // If object already added to a pool, panic
-    if (((NXObject *)object)->_next != nil) {
-      sys_panicf("Object already added to an autorelease pool: %s",
-                 object_getClassName(object));
-      return;
+    if (!_tail || _tail->used == sizeof(_tail->objects) / sizeof(id)) {
+      struct NXPoolPage *page = sys_malloc(sizeof(*page));
+      if (!page) {
+        sys_panicf("Cannot grow autorelease pool");
+        return;
+      }
+      page->previous = _tail;
+      page->used = 0;
+      _tail = page;
     }
 #ifdef DEBUG
     NXLog(@"  autorelease retain: [%s] @%p", object_getClassName(object),
           object);
 #endif
-    ((NXObject *)object)->_next =
-        _tail;      // Link the new object to the current tail
-    _tail = object; // Update the tail to the new object
+    _tail->objects[_tail->used++] = object;
   }
 }
 
 - (void)drain {
   @synchronized(self) {
     // Release all objects in the current pool, from tail to head
-    id cur = _tail;
-    while (cur != nil) {
-      id next = ((NXObject *)cur)->_next; // Save next pointer before release
+    while (_tail) {
+      id object = _tail->objects[--_tail->used];
+      if (!_tail->used) {
+        struct NXPoolPage *page = _tail;
+        _tail = page->previous;
+        sys_free(page);
+      }
 #ifdef DEBUG
-      NXLog(@"  autorelease release: [%s] @%p", object_getClassName(cur), cur);
+      NXLog(@"  autorelease release: [%s] @%p", object_getClassName(object), object);
 #endif
-      // Clear the _next pointer before releasing
-      ((NXObject *)cur)->_next = nil;
-      [((NXObject *)cur) release]; // Release the current object
-
-      cur = next; // Move to the next object
+      [object release];
     }
-
-    // Clear the tail pointer
-    _tail = nil;
   }
 }
 
+@end
+
+// GNU codegen sends -drain to close a lexical scope. Explicit NX pools can
+// also be drained without closing them (e.g. by the application event loop).
+@interface NSAutoreleasePool : NXObject {
+  NXAutoreleasePool *_pool;
+}
+@end
+
+@implementation NSAutoreleasePool
+- (id)init {
+  self = [super init];
+  if (self && !(_pool = [[NXAutoreleasePool alloc] init])) {
+    [self release];
+    return nil;
+  }
+  return self;
+}
+- (void)drain {
+  [self release];
+}
+- (void)dealloc {
+  [_pool release];
+  [super dealloc];
+}
 @end

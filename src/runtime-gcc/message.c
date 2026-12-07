@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "api.h"
 #include "category.h"
 #include "class.h"
@@ -6,6 +7,10 @@
 #include "statics.h"
 #include <objc/objc.h>
 #include <runtime-sys/sys.h>
+
+void objc_enumerationMutation(id collection) {
+  sys_panicf("%s mutated during enumeration", object_getClassName(collection));
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 

@@ -260,6 +260,15 @@
   return _value ? _value : "";
 }
 
+- (id)copy {
+  NXString *copy = [[[self class] allocWithZone:_zone] initWithCapacity:(size_t)_length + 1];
+  if (copy && ![copy append:self]) {
+    [copy release];
+    return nil;
+  }
+  return copy;
+}
+
 /**
  * @brief Returns the length of the string.
  */

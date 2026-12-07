@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 
 /**
  * @file NXMap.h
@@ -27,11 +28,12 @@
  * called.
  *
  */
-@interface NXMap : NXObject <JSONProtocol, CollectionProtocol> {
+@interface NXMap : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
 @private
   void *_data;         ///< Pointer to the map data
   unsigned int _count; ///< Current number of key-value pairs in the map
   size_t _capacity;    ///< Original capacity of the map data
+  unsigned long _mutations;
 }
 
 /**
@@ -106,6 +108,10 @@
  * @return The number of elements in the map.
  */
 - (unsigned int)count;
++ (NXMap *)dictionaryWithObjects:(const id *)objects forKeys:(const id *)keys
+                          count:(size_t)count;
+- (id)objectForKeyedSubscript:(id)key;
+- (void)setObject:(id)object forKeyedSubscript:(id)key;
 
 /**
  * @brief Returns the capacity of the map.
@@ -183,3 +189,7 @@
 - (void)removeAllObjects;
 
 @end
+
+#ifdef __clang__
+@compatibility_alias NSDictionary NXMap;
+#endif

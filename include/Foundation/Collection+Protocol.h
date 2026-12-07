@@ -1,9 +1,23 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file Collection+Protocol.h
  * @brief Defines a protocol that adds collection methods for an Object.
  */
 #pragma once
+
+typedef struct {
+  unsigned long state;
+  id *itemsPtr;
+  unsigned long *mutationsPtr;
+  unsigned long extra[5];
+} NXFastEnumerationState;
+
+@protocol NXFastEnumeration
+- (unsigned long)countByEnumeratingWithState:(NXFastEnumerationState *)state
+                                     objects:(id *)buffer
+                                       count:(unsigned long)count;
+@end
 
 /**
  * @protocol CollectionProtocol

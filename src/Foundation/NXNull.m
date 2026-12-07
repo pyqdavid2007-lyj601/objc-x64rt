@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -11,6 +12,12 @@ static NXNull *nullValue;
 // LIFECYCLE
 
 @implementation NXNull
+
+- (void)dealloc {
+  if (nullValue == self)
+    nullValue = nil;
+  [super dealloc];
+}
 
 + (NXNull *)nullValue {
   @synchronized(self) {
