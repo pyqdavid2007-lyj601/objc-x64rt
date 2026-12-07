@@ -1,7 +1,9 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 AND MIT-0
+# Modified by objc-x64rt.
 set(NAME "objc-gcc")
 
 add_library(${NAME} STATIC
+    blocks.c
     category.c
     class.c
     dtable.c
