@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file thread.h
  * @brief Thread management and program execution.
@@ -51,6 +52,13 @@ extern "C" {
  * The thread terminates when this function returns.
  */
 typedef void (*sys_thread_func_t)(void *arg);
+
+typedef struct {
+  void *autorelease_pool;
+} sys_thread_state_t;
+
+sys_thread_state_t *sys_thread_current(void);
+void sys_thread_yield(void);
 
 /**
  * @brief Returns the number of CPU cores available on the host system.

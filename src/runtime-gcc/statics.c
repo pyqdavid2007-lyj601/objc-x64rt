@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "api.h"
 #include "class.h"
 #include <objc/objc.h>
@@ -43,35 +44,22 @@ void __objc_statics_register(struct objc_static_instances_list *statics) {
              statics->class_name);
 }
 
-static void __objc_statics_load_list(struct objc_static_instances_list *list) {
-  // Lookup the class by name - this will resolve the class if it exists
-  objc_class_t *cls = objc_lookup_class(list->class_name);
-  if (cls == NULL) {
-    sys_panicf("Static instances class '%s' not found", list->class_name);
-    return;
-  }
-
-  // Register each static instance
-  for (id *instance = list->instances; *instance != nil; instance++) {
-    (*instance)->isa = cls;
-  }
-}
-
 BOOL __objc_statics_load() {
-  static BOOL init = NO;
-  if (init) {
-    return NO; // Already initialized
-  }
-  init = YES;
-
-  // Replace class name with resolved class
+  BOOL ready = YES;
   for (int i = 0; i < STATICS_TABLE_SIZE; i++) {
     struct objc_static_instances_list *list = statics_table[i];
     if (list == NULL) {
       continue; // No static instances in this slot
     }
-    __objc_statics_load_list(list);
+    Class cls = objc_lookup_class(list->class_name);
+    if (!cls) {
+      ready = NO;
+      continue;
+    }
+    for (id *instance = list->instances; *instance; ++instance)
+      (*instance)->isa = cls;
+    statics_table[i] = NULL;
   }
 
-  return YES;
+  return ready;
 }

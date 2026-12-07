@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "class.h"
 #include "api.h"
 #include "hash.h"
@@ -9,6 +10,7 @@
 
 #define CLASS_TABLE_SIZE 32
 objc_class_t *class_table[CLASS_TABLE_SIZE + 1];
+static Method load_methods[CLASS_TABLE_SIZE];
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -40,6 +42,7 @@ void __objc_class_register(objc_class_t *p) {
     if (class_table[i] == NULL) {
       // Found empty slot, register the class
       class_table[i] = p;
+      load_methods[i] = __objc_find_method(p->metaclass->methods, "load");
 
       // Register protocols for the class
       if (p->protocols != NULL) {
@@ -75,132 +78,57 @@ objc_class_t *__objc_lookup_class(const char *name) {
   return Nil; // No class found
 }
 
-/**
- * Register a list of methods for a class.
- * This function registers all methods in the method list, for the named class.
- */
-void __objc_class_register_method_list(objc_class_t *cls,
-                                       struct objc_method_list *ml) {
-  if (ml == NULL) {
-    return; // Nothing to register
-  }
-  for (int i = 0; i < ml->count; i++) {
-    struct objc_method *method = &ml->methods[i];
-    if (method == NULL || method->name == NULL || method->imp == NULL) {
-      continue; // Skip invalid methods
-    }
-#ifdef OBJCDEBUG
-    sys_printf("    %c[%s %s] types=%s imp=%p\n",
-               cls->info & objc_class_flag_meta ? '+' : '-', cls->name,
-               method->name, method->types, method->imp);
-#endif
-    // We register the version WITH the type
-    struct objc_hashitem *item =
-        __objc_hash_register(cls, method->name, method->types, method->imp);
-    if (item == NULL) {
-      sys_panicf("TODO: Failed to register method %s in class %s\n",
-                 method->name, cls->name);
-      return;
-    }
-
-    // We register the version WITHOUT the type
-    item = __objc_hash_register(cls, method->name, NULL, method->imp);
-    if (item == NULL) {
-      sys_panicf("TODO: Failed to register method %s in class %s\n",
-                 method->name, cls->name);
-      return;
-    }
-  }
-}
-
-/**
- * Register methods in the class for lookup objc_msg_lookup and
- * objc_msg_lookup_super.
- */
-void __objc_class_register_methods(objc_class_t *p) {
-  // Check if the class is already resolved
-  if (p->info & objc_class_flag_resolved) {
-    return; // Already resolved
-  }
-
-  // Mark the class as being resolved to prevent circular resolution
-  p->info |= objc_class_flag_resolved;
-
-#ifdef OBJCDEBUG
-  sys_printf("  __objc_class_register_methods %c[%s] @%p size=%lu\n",
-             p->info & objc_class_flag_meta ? '+' : '-', p->name, p, p->size);
-#endif
-
-  // Enumerate the class's methods and resolve them
-  for (struct objc_method_list *ml = p->methods; ml != NULL; ml = ml->next) {
-    __objc_class_register_method_list(p, ml);
-  }
-
-  // Resolve the superclass
-  if (p->superclass != NULL) {
-    // Check if superclass is already a resolved class pointer vs a string
-    // If it's a metaclass and superclass looks like a class pointer, skip
-    // string resolution
-    if (p->info & objc_class_flag_meta) {
-      // For metaclasses, superclass should already be set by objc_lookup_class
-      // Skip string-based resolution
-    } else {
-      // For instance classes, resolve the string-based superclass
-      Class superclass = objc_lookup_class((const char *)p->superclass);
-      if (superclass == Nil) {
-        sys_panicf("Superclass %s not found for class %s",
-                   (const char *)p->superclass, p->name);
-        return;
-      }
-      p->superclass = superclass; // Update the superclass pointer
-    }
-  }
-}
-
-///////////////////////////////////////////////////////////////////////////////
-
-/**
- * Lookup the class with the specified name, and resolve all the methods for the
- * class and metaclass if that has not yet been done. If the class is not found,
- * Nil is returned.
- */
 Class objc_lookup_class(const char *name) {
-  // Lookup the class by name
-  objc_class_t *cls = __objc_lookup_class(name);
-  if (cls == Nil) {
-    return Nil;
-  }
-#ifdef OBJCDEBUG
-  sys_printf("objc_lookup_class %c[%s] @%p\n",
-             cls->info & objc_class_flag_meta ? '+' : '-', name, cls);
-#endif
+  Class cls = __objc_lookup_class(name);
+  return cls && (__objc_flags(cls) & objc_class_flag_resolved) ? cls : Nil;
+}
 
-  // Resolve the class
-  if (cls->info & objc_class_flag_resolved) {
-    // Check if metaclass also needs to be resolved
-    if (cls->metaclass != NULL &&
-        !(cls->metaclass->info & objc_class_flag_resolved)) {
-      // Need to resolve the metaclass
-    } else {
-      return (Class)cls; // Both class and metaclass are resolved
+void __objc_class_resolve_all(void) {
+  BOOL progress;
+  do {
+    progress = NO;
+    for (int i = 0; class_table[i]; ++i) {
+      Class cls = class_table[i];
+      if (__objc_flags(cls) & objc_class_flag_resolved)
+        continue;
+      Class parent = objc_lookup_class((const char *)cls->superclass);
+      if (cls->superclass && !parent)
+        continue;
+      cls->superclass = parent;
+      Class meta = cls->metaclass;
+      meta->superclass = parent ? parent->metaclass : Nil;
+      meta->metaclass = parent ? parent->metaclass->metaclass : meta;
+      __objc_index_methods(cls, cls->methods);
+      __objc_index_methods(meta, meta->methods);
+      cls->info |= objc_class_flag_resolved;
+      progress = YES;
     }
+  } while (progress);
+}
+
+void __objc_call_load(Class cls, Method method) {
+  if (method) {
+    void (*load)(id, SEL) = (void (*)(id, SEL))method_getImplementation(method);
+    load((id)cls, sel_registerName("load"));
   }
+}
 
-  // Resolve the class methods (including superclass methods)
-  __objc_class_register_methods(cls);
-
-  // Set up the metaclass superclass BEFORE registering metaclass methods
-  if (cls->metaclass != NULL && cls->superclass != NULL) {
-    cls->metaclass->superclass = cls->superclass->metaclass;
-  }
-
-  // Resolve the metaclass methods (now that superclass is set)
-  if (cls->metaclass != NULL) {
-    __objc_class_register_methods(cls->metaclass);
-  }
-
-  // Return the class pointer
-  return (Class)cls;
+void __objc_class_load_all(void) {
+  BOOL progress;
+  do {
+    progress = NO;
+    for (int i = 0; class_table[i]; ++i) {
+      Class cls = class_table[i];
+      if (!(__objc_flags(cls) & objc_class_flag_resolved) ||
+          (__objc_flags(cls) & objc_class_flag_loaded))
+        continue;
+      if (cls->superclass && !(__objc_flags(cls->superclass) & objc_class_flag_loaded))
+        continue;
+      cls->info |= objc_class_flag_loaded;
+      __objc_call_load(cls, load_methods[i]);
+      progress = YES;
+    }
+  } while (progress);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -248,7 +176,7 @@ void object_setClass(id object, Class cls) {
     sys_panicf("object_setClass: object or class is NULL");
     return;
   }
-  if (cls->info & objc_class_flag_meta) {
+  if (__objc_flags(cls) & objc_class_flag_meta) {
     sys_panicf("object_setClass: cannot set class to a metaclass");
     return;
   }

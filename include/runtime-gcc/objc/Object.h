@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file Object.h
  * @brief The root class of all Objective-C classes.
@@ -35,9 +36,8 @@ OBJC_ROOT_CLASS
  * class receives messages.
  *
  * Subclasses may override this method to perform initialization tasks like
- * setting up class variables or initializing static data structures. If
- * subclasses implement this method, they are called first, and may be called
- * multiple times.
+ * setting up class variables or initializing static data structures.
+ * Superclasses initialize first; inherited implementations receive each class.
  */
 + (void)initialize;
 
@@ -134,4 +134,10 @@ OBJC_ROOT_CLASS
  */
 - (BOOL)conformsTo:(Protocol *)aProtocolObject;
 
++ (BOOL)resolveInstanceMethod:(SEL)selector;
++ (BOOL)resolveClassMethod:(SEL)selector;
+// Return an IMP matching the missing method's signature; it receives the
+// original receiver and arguments and can delegate the call to another object.
+- (IMP)forwardingImplementationForSelector:(SEL)selector;
++ (IMP)forwardingImplementationForSelector:(SEL)selector;
 @end

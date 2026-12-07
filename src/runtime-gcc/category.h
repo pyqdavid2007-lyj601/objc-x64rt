@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 #include "api.h"
 
@@ -12,9 +13,5 @@ void __objc_category_init();
  */
 void __objc_category_register(struct objc_category *category);
 
-/*
- * Loads categories.
- * This function replaces methods from a category
- * or returns NO if the loading was already done.
- */
-BOOL __objc_category_load();
+void __objc_category_attach(void);
+void __objc_category_load(void);

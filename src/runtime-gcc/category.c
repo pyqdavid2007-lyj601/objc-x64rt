@@ -1,12 +1,16 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "category.h"
 #include "api.h"
 #include "class.h"
+#include "hash.h"
 #include <objc/objc.h>
 #include <runtime-sys/sys.h>
 
 #define CATEGORY_TABLE_SIZE 32
 static struct objc_category *category_table[CATEGORY_TABLE_SIZE + 1];
+static Class attached[CATEGORY_TABLE_SIZE];
+static Method pending_load[CATEGORY_TABLE_SIZE];
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -45,50 +49,27 @@ void __objc_category_register(struct objc_category *category) {
              category->name);
 }
 
-static void __objc_category_load_category(struct objc_category *category) {
-  // Lookup the class by name
-  objc_class_t *cls = objc_lookup_class(category->class_name);
-  if (cls == Nil) {
-    return;
-  }
-
-#ifdef OBJCDEBUG
-  sys_printf("  __objc_category_load_category [%s+%s]\n", cls->name,
-             category->name);
-#endif
-
-  // Register instance methods from the category
-  if (category->instance_methods != NULL) {
-    for (struct objc_method_list *ml = category->instance_methods; ml != NULL;
-         ml = ml->next) {
-      __objc_class_register_method_list(cls, ml);
-    }
-  }
-
-  // Register class methods from the category
-  if (category->class_methods != NULL && cls->metaclass != NULL) {
-    for (struct objc_method_list *ml = category->class_methods; ml != NULL;
-         ml = ml->next) {
-      __objc_class_register_method_list(cls->metaclass, ml);
+void __objc_category_attach(void) {
+  for (int i = 0; category_table[i]; ++i) {
+    struct objc_category *cat = category_table[i];
+    if (!attached[i]) {
+      Class cls = objc_lookup_class(cat->class_name);
+      if (!cls)
+        continue;
+      pending_load[i] = __objc_find_method(cat->class_methods, "load");
+      __objc_index_methods(cls, cat->instance_methods);
+      __objc_index_methods(cls->metaclass, cat->class_methods);
+      attached[i] = cls;
     }
   }
 }
 
-BOOL __objc_category_load() {
-  static BOOL init = NO;
-  if (init) {
-    return NO; // Already loaded
-  }
-  init = YES;
-
-  // Replace class name with resolved class
-  for (int i = 0; i < CATEGORY_TABLE_SIZE; i++) {
-    struct objc_category *category = category_table[i];
-    if (category == NULL) {
-      continue; // Skip empty slots and continue searching
+void __objc_category_load(void) {
+  for (int i = 0; category_table[i]; ++i) {
+    if (pending_load[i] && (__objc_flags(attached[i]) & objc_class_flag_loaded)) {
+      Method load = pending_load[i];
+      pending_load[i] = NULL;
+      __objc_call_load(attached[i], load);
     }
-    __objc_category_load_category(category);
   }
-
-  return YES;
 }

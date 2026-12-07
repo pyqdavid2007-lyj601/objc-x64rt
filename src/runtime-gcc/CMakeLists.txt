@@ -10,6 +10,8 @@ add_library(${NAME} STATIC
     class.c
     dtable.c
     hash.c
+    method.c
+    selector.c
     init.m
     message.c
     module.c

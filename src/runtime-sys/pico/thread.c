@@ -1,13 +1,22 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "hardware/platform_defs.h"
 #include "pico/multicore.h"
 #include <pico/stdlib.h>
 #include <runtime-sys/sys.h>
 
+sys_thread_state_t *sys_thread_current(void) {
+  static sys_thread_state_t states[NUM_CORES];
+  return &states[get_core_num()];
+}
+
+void sys_thread_yield(void) { tight_loop_contents(); }
+
 /**
  * @brief Wrapper function to adapt sys_thread_func_t to Pico multicore function
  */
 static void pico_thread_wrapper(void) {
+  *sys_thread_current() = (sys_thread_state_t){0};
   // Get the function pointer and argument from the multicore FIFO
   sys_thread_func_t func = (sys_thread_func_t)multicore_fifo_pop_blocking();
   void *arg = (void *)multicore_fifo_pop_blocking();

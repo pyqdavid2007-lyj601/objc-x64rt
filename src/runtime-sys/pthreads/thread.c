@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file thread.c
  * @brief pthread-based thread management implementation
@@ -13,6 +14,7 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include <sched.h>
 #include <runtime-sys/sys.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -22,7 +24,6 @@
 #endif
 
 #ifdef __linux__
-#include <sched.h>
 #include <sys/sysinfo.h>
 #endif
 
@@ -33,6 +34,13 @@ typedef struct {
   sys_thread_func_t func;
   void *arg;
 } thread_wrapper_t;
+
+sys_thread_state_t *sys_thread_current(void) {
+  static _Thread_local sys_thread_state_t state;
+  return &state;
+}
+
+void sys_thread_yield(void) { sched_yield(); }
 
 /**
  * @brief Wrapper function to adapt sys_thread_func_t to pthread function

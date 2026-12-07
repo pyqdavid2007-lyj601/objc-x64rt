@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "api.h"
 #include "category.h"
 #include "class.h"
-#include "hash.h"
 #include "protocol.h"
 #include "statics.h"
 #include <objc/objc.h>
@@ -17,17 +17,9 @@ static void __objc_module_register(struct objc_module *module) {
     return;
   }
 
-  // Replace referenced selectors from names to SEL's
   struct objc_selector *refs = module->symtab->refs;
-  if (refs != NULL && module->symtab->sel_ref_cnt > 0) {
-#ifdef OBJCDEBUG
-    sys_printf("TODO: Replace selectors @%p (sel_ref_cnt=%ld)\n", refs,
-               module->symtab->sel_ref_cnt);
-#endif
-    // TODO: Implement actual selector replacement
-    // This should iterate through refs and replace sel_id strings with unique
-    // SEL pointers
-  }
+  for (; refs && refs->sel_id; ++refs)
+    refs->sel_id = sel_registerName(refs->sel_id)->sel_id;
 
 #ifdef OBJCDEBUG
   sys_printf("__objc_module_register %s cls_def_cnt=%d cat_def_cnt=%d\n",
@@ -58,11 +50,16 @@ static void __objc_module_register(struct objc_module *module) {
 
 void __objc_exec_class(struct objc_module *module) {
   __objc_class_init();
-  __objc_hash_init();
   __objc_statics_init();
   __objc_category_init();
   __objc_protocol_init();
   __objc_module_register(module);
+  __objc_class_resolve_all();
+  __objc_category_attach();
+  if (__objc_statics_load()) {
+    __objc_class_load_all();
+    __objc_category_load();
+  }
 }
 
 void __objc_force_linking(void) {

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 #include "api.h"
 #include <objc/objc.h>
@@ -32,9 +33,7 @@ void __objc_class_category_register(struct objc_category *cat);
  */
 Class objc_lookup_class(const char *name);
 
-/**
- * Register a list of methods for a class.
- * This function registers all methods in the method list, for the named class.
- */
-void __objc_class_register_method_list(objc_class_t *cls,
-                                       struct objc_method_list *ml);
+void __objc_class_resolve_all(void);
+void __objc_class_load_all(void);
+void __objc_call_load(Class cls, Method method);
+Method __objc_find_method(struct objc_method_list *list, const char *name);

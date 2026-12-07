@@ -31,5 +31,7 @@ if(CMAKE_OBJC_COMPILER_ID MATCHES "Clang")
 endif()
 if(TARGET FoundationWeakLocals)
     add_subdirectory(NXFoundation_26)
+    add_subdirectory(NXFoundation_27)
+    add_subdirectory(NXFoundation_28)
 endif()
 

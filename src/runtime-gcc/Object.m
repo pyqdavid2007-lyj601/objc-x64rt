@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <objc/objc.h>
 
 @implementation Object
@@ -74,4 +75,8 @@
   return object_respondsToSelector(self, aSelector);
 }
 
++ (BOOL)resolveInstanceMethod:(SEL)selector { return NO; }
++ (BOOL)resolveClassMethod:(SEL)selector { return NO; }
+- (IMP)forwardingImplementationForSelector:(SEL)selector { return NULL; }
++ (IMP)forwardingImplementationForSelector:(SEL)selector { return NULL; }
 @end

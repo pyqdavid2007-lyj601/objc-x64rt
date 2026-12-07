@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 
 /*
@@ -14,6 +15,6 @@ void __objc_statics_register(struct objc_static_instances_list* statics);
 /*
  * Loads static instances from the specified list.
  * This function replaces class names with resolved class pointers
- * or returns NO if the loading was already done.
+ * and returns NO while a referenced class is still unavailable.
  */
 BOOL __objc_statics_load();

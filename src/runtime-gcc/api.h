@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 #include <objc/objc.h>
 #include <stddef.h>
@@ -58,6 +59,9 @@ struct objc_class {
   struct objc_protocol_list
       *protocols;   // List of protocols adopted by this class
   void *extra_data; // Additional data associated with this class
+  long abi_version;
+  void *ivar_offsets;
+  struct objc_property_list *properties;
 };
 
 enum objc_class_flags {
@@ -66,7 +70,13 @@ enum objc_class_flags {
       0x04, // Indicates the class has received the +initialize message
   objc_class_flag_resolved =
       0x08, // Indicates the class has been initialized by the runtime
+  objc_class_flag_initializing = 0x10000,
+  objc_class_flag_loaded = 0x20000,
 };
+
+static inline unsigned long __objc_flags(Class cls) {
+  return __atomic_load_n(&cls->info, __ATOMIC_ACQUIRE);
+}
 
 struct objc_category {
   const char *name;       // Name of the category
@@ -103,6 +113,18 @@ struct objc_method_list {
 struct objc_ivar_list {
   int count;                 // Number of instance variables in this list
   struct objc_ivar ivars[1]; // Array of instance variable metadata
+};
+
+struct objc_property {
+  const char *name;
+  uint8_t attributes[4];
+  const char *getter, *getter_types, *setter, *setter_types;
+};
+
+struct objc_property_list {
+  int count;
+  struct objc_property_list *next;
+  struct objc_property properties[];
 };
 
 struct objc_static_instances_list {

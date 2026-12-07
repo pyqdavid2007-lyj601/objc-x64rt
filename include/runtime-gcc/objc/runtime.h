@@ -38,6 +38,8 @@ typedef id (*IMP)(id, SEL, ...);
  * @ingroup objc
  */
 typedef struct objc_method *Method;
+typedef struct objc_ivar *Ivar;
+typedef struct objc_property *objc_property_t;
 
 /** @brief An instance of a protocol.
  * @ingroup objc
@@ -223,6 +225,23 @@ BOOL class_respondsToSelector(Class cls, SEL sel);
  * @return A C-string representing the selector's name.
  */
 const char *sel_getName(SEL sel);
+SEL sel_registerName(const char *name);
+BOOL sel_isEqual(SEL a, SEL b);
+
+Method class_getInstanceMethod(Class cls, SEL selector);
+Method class_getClassMethod(Class cls, SEL selector);
+SEL method_getName(Method method);
+const char *method_getTypeEncoding(Method method);
+IMP method_getImplementation(Method method);
+BOOL class_addMethod(Class cls, SEL selector, IMP imp, const char *types);
+IMP class_replaceMethod(Class cls, SEL selector, IMP imp, const char *types);
+
+Ivar class_getInstanceVariable(Class cls, const char *name);
+const char *ivar_getName(Ivar ivar);
+const char *ivar_getTypeEncoding(Ivar ivar);
+ptrdiff_t ivar_getOffset(Ivar ivar);
+objc_property_t class_getProperty(Class cls, const char *name);
+const char *property_getName(objc_property_t property);
 
 void objc_enumerationMutation(id collection);
 

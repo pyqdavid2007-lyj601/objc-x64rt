@@ -3,9 +3,6 @@
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 
-// Define the current autorelease pool class
-static id defaultPool = nil;
-
 struct NXPoolPage {
   struct NXPoolPage *previous;
   size_t used;
@@ -23,16 +20,10 @@ struct NXPoolPage {
     return nil;
   }
 
-  @synchronized([self class]) {
-    // Set the previous pool to the current default pool
-    _prev = defaultPool;
-
-    // Initialize the tail to nil
-    _tail = NULL;
-
-    // Set the current pool as the new default pool
-    defaultPool = self;
-  }
+  sys_thread_state_t *thread = sys_thread_current();
+  _prev = thread->autorelease_pool;
+  _tail = NULL;
+  thread->autorelease_pool = self;
 
   // Return success
   return self;
@@ -42,10 +33,7 @@ struct NXPoolPage {
   // Drain the pool before deallocating
   [self drain];
 
-  @synchronized([self class]) {
-    // Reset the default pool to the previous one
-    defaultPool = _prev;
-  }
+  sys_thread_current()->autorelease_pool = _prev;
 
   // Call superclass dealloc
   [super dealloc];
@@ -55,10 +43,7 @@ struct NXPoolPage {
 // CLASS METHODS
 
 + (id)currentPool {
-  @synchronized(self) {
-    // Return the current autorelease pool
-    return defaultPool;
-  }
+  return sys_thread_current()->autorelease_pool;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
