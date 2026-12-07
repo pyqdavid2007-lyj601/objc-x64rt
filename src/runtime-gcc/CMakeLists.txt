@@ -5,6 +5,7 @@ set(NAME "objc-gcc")
 add_library(${NAME} STATIC
     blocks.c
     block-copy.m
+    weak.c
     property.m
     category.c
     class.c

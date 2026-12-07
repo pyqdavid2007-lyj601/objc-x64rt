@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT-0
+#include "weak.h"
 #include <Block.h>
 #include <Foundation/Retain+Protocol.h>
+#include <objc/mutex.h>
 #include <runtime-sys/sys.h>
 #include <string.h>
 
@@ -63,6 +65,14 @@ static bool last_owner(const void *payload) {
   return __atomic_sub_fetch(&storage(payload)->owners, 1, __ATOMIC_ACQ_REL) == 0;
 }
 
+static void copy_capture_bytes(void *dst, const void *src, size_t size) {
+  // A target may zero a captured slot during the shallow copy, before Clang's
+  // copy helper registers the destination. Run the helper outside this lock.
+  __objc_lock_weak_slots();
+  memcpy(dst, src, size);
+  __objc_unlock_weak_slots();
+}
+
 void *_Block_copy(const void *value) {
   const struct block *source = value;
   if (!source || source->isa == _NSConcreteGlobalBlock)
@@ -75,7 +85,7 @@ void *_Block_copy(const void *value) {
   struct block *copy = allocate(source->descriptor->size, 1);
   if (!copy)
     return NULL;
-  memcpy(copy, source, source->descriptor->size);
+  copy_capture_bytes(copy, source, source->descriptor->size);
   copy->isa = _NSConcreteMallocBlock;
   if (copy->flags & HAS_HELPERS)
     copy->descriptor->copy(copy, source);
@@ -100,11 +110,15 @@ static void dispose_byref(struct byref *cell) {
 }
 
 static struct byref *copy_byref(struct byref *source) {
+  // A weak keep helper moves the slot out of the stack cell. Only the first
+  // copier may run it; a losing speculative copy cannot undo that move.
+  objc_sync_enter((id)source);
   struct byref *cell = __atomic_load_n(&source->forwarding, __ATOMIC_ACQUIRE);
   if (!(cell->flags & BYREF_ON_HEAP)) {
     // One owner is the defining scope, the other is the escaping Block.
     struct byref *copy = allocate(source->size, 2);
     if (!copy) {
+      objc_sync_exit((id)source);
       sys_panicf("Cannot copy __block variable");
       return NULL;
     }
@@ -112,15 +126,15 @@ static struct byref *copy_byref(struct byref *source) {
     copy->forwarding = copy;
     copy->flags = source->flags | BYREF_ON_HEAP;
     copy->size = source->size;
-    memcpy(copy + 1, source + 1, source->size - sizeof(*source));
+    copy_capture_bytes(copy + 1, source + 1, source->size - sizeof(*source));
     if (copy->flags & HAS_HELPERS)
       ((struct byref_helpers *)(copy + 1))->keep(copy, source);
-    if (__atomic_compare_exchange_n(&source->forwarding, &cell, copy, false,
-                                    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
-      return copy;
-    dispose_byref(copy);
+    cell = copy;
+    __atomic_store_n(&source->forwarding, cell, __ATOMIC_RELEASE);
+  } else {
+    retain_storage(cell);
   }
-  retain_storage(cell);
+  objc_sync_exit((id)source);
   return cell;
 }
 

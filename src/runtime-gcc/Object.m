@@ -22,7 +22,7 @@
 }
 
 - (void)dealloc {
-  objc_free(self);
+  objc_free(objc_destructInstance(self));
 }
 
 - (Class)class {

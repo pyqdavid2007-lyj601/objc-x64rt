@@ -2,6 +2,7 @@
 // Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
+#include "../runtime-gcc/weak.h"
 
 static void clear_weak_reference(NXWeakReference **slot) {
   NXWeakReference *reference = *slot;
@@ -21,17 +22,6 @@ struct NXWeakSlot {
   id *address;
   struct NXWeakSlot *next;
 };
-
-static bool weak_slots_locked;
-
-static void lock_weak_slots(void) {
-  while (__atomic_test_and_set(&weak_slots_locked, __ATOMIC_ACQUIRE)) {
-  }
-}
-
-static void unlock_weak_slots(void) {
-  __atomic_clear(&weak_slots_locked, __ATOMIC_RELEASE);
-}
 
 // Only registered, non-nil locations have a node in their target's list.
 static struct NXWeakSlot **find_weak_slot(NXObject *target, id *location) {
@@ -74,9 +64,9 @@ static id store_weak_locked(id *location, NXObject *target) {
 
 id objc_storeWeak(id *location, id value) {
   NXObject *target = value && object_isKindOfClass(value, [NXObject class]) ? value : nil;
-  lock_weak_slots();
+  __objc_lock_weak_slots();
   id result = store_weak_locked(location, target);
-  unlock_weak_slots();
+  __objc_unlock_weak_slots();
   return result;
 }
 
@@ -90,24 +80,24 @@ void objc_destroyWeak(id *location) {
 }
 
 void objc_copyWeak(id *destination, id *source) {
-  lock_weak_slots();
+  __objc_lock_weak_slots();
   *destination = nil;
   store_weak_locked(destination, *source);
-  unlock_weak_slots();
+  __objc_unlock_weak_slots();
 }
 
 void objc_moveWeak(id *destination, id *source) {
-  lock_weak_slots();
+  __objc_lock_weak_slots();
   NXObject *target = *source;
   if (target)
     (*find_weak_slot(target, source))->address = destination;
   *destination = target;
   *source = nil;
-  unlock_weak_slots();
+  __objc_unlock_weak_slots();
 }
 
 id objc_loadWeakRetained(id *location) {
-  lock_weak_slots();
+  __objc_lock_weak_slots();
   NXObject *target = *location;
   if (target) {
     size_t owners = __atomic_load_n(&target->_retain, __ATOMIC_RELAXED);
@@ -117,7 +107,7 @@ id objc_loadWeakRetained(id *location) {
     if (!owners)
       target = nil;
   }
-  unlock_weak_slots();
+  __objc_unlock_weak_slots();
   return target;
 }
 
@@ -126,14 +116,14 @@ id objc_loadWeak(id *location) {
 }
 
 static void clear_native_weak_slots(NXObject *target) {
-  lock_weak_slots();
+  __objc_lock_weak_slots();
   while (target->_weakSlots) {
     struct NXWeakSlot *slot = target->_weakSlots;
     target->_weakSlots = slot->next;
     *slot->address = nil;
     sys_free(slot);
   }
-  unlock_weak_slots();
+  __objc_unlock_weak_slots();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -181,6 +171,7 @@ static void clear_native_weak_slots(NXObject *target) {
     __atomic_store_n(&_retain, 0, __ATOMIC_RELEASE);
     clear_native_weak_slots(self);
     clear_weak_reference(&_weakReference);
+    objc_destructInstance(self);
     return;
   }
   if (!_zone) {
@@ -190,7 +181,7 @@ static void clear_native_weak_slots(NXObject *target) {
     sys_panicf("[NXObject dealloc] called with retain count %zu", _retain);
   }
   if (self != _zone) {
-    [_zone free:self]; // Free the memory in the zone
+    [_zone free:objc_destructInstance(self)];
   }
 }
 #ifdef __clang__

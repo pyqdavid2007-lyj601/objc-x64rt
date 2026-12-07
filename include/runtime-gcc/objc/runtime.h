@@ -154,6 +154,9 @@ Class object_getClass(id object);
  */
 void object_setClass(id object, Class cls);
 
+/** Run compiler-generated ivar destructors without freeing the instance. */
+void *objc_destructInstance(id object);
+
 /**
  * @brief Checks if an instance's class responds to a selector.
  * @ingroup objc

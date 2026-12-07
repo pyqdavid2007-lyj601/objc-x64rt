@@ -168,6 +168,18 @@ const char *object_getClassName(id obj) { return obj ? obj->isa->name : NULL; }
  */
 Class object_getClass(id object) { return object ? object->isa : Nil; }
 
+void *objc_destructInstance(id object) {
+  for (Class cls = object_getClass(object); cls; cls = cls->superclass) {
+    // Each .cxx_destruct cleans only the ivars declared by its own class.
+    Method method = __objc_hash_lookup(cls, ".cxx_destruct");
+    if (method) {
+      void (*destroy)(id, SEL) = (void (*)(id, SEL))method_getImplementation(method);
+      destroy(object, method_getName(method));
+    }
+  }
+  return object;
+}
+
 /**
  * Sets the class of the object to the specified class.
  */
