@@ -1,5 +1,5 @@
 
-# Test cases - NXFoundation
+# Foundation tests
 add_subdirectory(NXFoundation_01)
 add_subdirectory(NXFoundation_02)
 add_subdirectory(NXFoundation_03)

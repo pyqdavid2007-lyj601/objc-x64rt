@@ -49,15 +49,13 @@ NXString *NXTimeIntervalDescription(NXTimeInterval interval,
 
   // Handle negative intervals by taking absolute value and adding minus sign
   BOOL isNegative = interval < 0;
-  if (isNegative) {
-    interval = -interval;
-  }
+  uint64_t remaining = isNegative ? -(uint64_t)interval : (uint64_t)interval;
 
   // Truncate the interval to the specified precision
   if (truncate > 0) {
-    interval = interval - (interval % truncate);
+    remaining -= remaining % truncate;
   }
-  if (interval == 0) {
+  if (remaining == 0) {
     return [NXString stringWithCString:"0s"];
   }
 
@@ -70,32 +68,31 @@ NXString *NXTimeIntervalDescription(NXTimeInterval interval,
   }
 
   // Calculate each time component
-  int64_t days = interval / Day;
-  interval -= days * Day;
+  long days = remaining / Day;
+  remaining %= Day;
   if (days > 0) {
     [desc appendStringWithFormat:@"%ld day%s ", days, (days == 1) ? "" : "s"];
   }
 
-  int64_t hours = interval / Hour;
-  interval -= hours * Hour;
+  long hours = remaining / Hour;
+  remaining %= Hour;
   if (hours > 0) {
     [desc appendStringWithFormat:@"%ldh ", hours];
   }
 
-  int64_t minutes = interval / Minute;
-  interval -= minutes * Minute;
+  long minutes = remaining / Minute;
+  remaining %= Minute;
   if (minutes > 0) {
     [desc appendStringWithFormat:@"%ldm ", minutes];
   }
 
-  int64_t seconds = interval / Second;
-  interval -= seconds * Second;
+  long seconds = remaining / Second;
+  remaining %= Second;
   if (seconds > 0) {
     [desc appendStringWithFormat:@"%lds ", seconds];
   }
 
-  int64_t milliseconds = interval / Millisecond;
-  interval -= milliseconds * Millisecond;
+  long milliseconds = remaining / Millisecond;
   if (milliseconds > 0) {
     [desc appendStringWithFormat:@"%ldms ", milliseconds];
   }

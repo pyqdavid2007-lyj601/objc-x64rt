@@ -3,9 +3,7 @@ add_executable(${NAME}
     main.m
 )
 target_link_libraries(${NAME} PRIVATE
-    objc-gcc
-    runtime-sys
-    NXFoundation
+    Foundation
 )
 add_test(NAME ${NAME} COMMAND ${NAME})
 

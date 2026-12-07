@@ -12,7 +12,6 @@ include(fs/runtime-fs.cmake)
 include(hw/runtime-hw.cmake)
 include(drivers/drivers.cmake)
 
-# TODO: Commented out until we can re-introduce these tests
-#include(NXFoundation.cmake)
-#include(NXApplication.cmake)
+add_subdirectory(NXFoundation)
+add_subdirectory(NXApplication)
 #include(runtime-pix.cmake)

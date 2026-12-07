@@ -28,7 +28,7 @@ The tests are organized into four main categories:
 | NXFoundation_05 | Object Description | Tests object description generation and memory management. |
 | NXFoundation_06 | Autorelease Pool Testing | Tests autorelease pool creation, management, and cleanup. |
 | NXFoundation_07 | Thread Sleep Operations | Tests threading with `[NXThread sleepForTimeInterval:]`. |
-| NXFoundation_08 | Application Runner | Tests application execution with `[NXApplication run]`. |
+| NXFoundation_08 | Application Runner | Tests one-shot timer delivery, cancellation before dispatch, and exit status through `NXApplicationMain`. |
 | NXFoundation_09 | Date and Time Operations | Tests NXDate creation, intervals, descriptions, and comparisons. |
 | NXFoundation_10 | Arena Allocator | Tests zone-based memory allocation and cleanup. |
 | NXFoundation_11 | Architecture Information | Tests comprehensive system architecture detection (bits, endianness, cores, OS, processor). |
@@ -118,7 +118,7 @@ The tests are organized into four main categories:
 | sys_12 | Event Queue Operations | Basic ops, overflow/overwrite, threading, peek-before-acquire, shutdown, high volume (800 events), rapid shutdown, mixed operations. |
 | sys_13 | Event Queue Cross-Core Communication | Tests event queue initialization, basic push/pop operations, multicore producer-consumer patterns, timeout behavior, and error handling with bidirectional communication between cores. |
 | sys_14 | Dual-Core Event Queue with Timers | Tests dual-core event queue consumption with timer-driven event production, cross-core event mixing, high-load scenarios with atomic counters, and timer-based coordination. |
-| sys_15 | Hash Table Operations | Tests comprehensive hash table functionality including basic operations (init, put, get by key/value), collision handling with linear probing, automatic chaining/growth, deletion operations, iteration, edge cases with replacement callbacks, and count/capacity tracking across chained tables. |
+| sys_15 | Hash Table Operations | Tests basic operations, collisions, growth, deletion, iteration, count/capacity tracking, and updating a key in a later table after an earlier slot is freed. |
 | sys_16 | Environment Information | Tests environment information functions including `sys_env_serial()`, `sys_env_name()`, and `sys_env_version()` with validation of non-null return values, non-empty strings, and consistency across multiple calls. |
 | sys_17 | Atomic Operations | Tests `sys_atomic_*` API for initialization, get/set semantics, and atomic increment/decrement returning the post-operation value using a uint32_t counter. |
 

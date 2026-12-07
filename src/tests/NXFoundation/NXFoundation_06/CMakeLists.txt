@@ -3,7 +3,7 @@ add_executable(${NAME}
     main.m
 )
 target_link_libraries(${NAME} PRIVATE
-    NXFoundation
+    Foundation
 )
 # Ensure C11 standard is used for for-loop declarations
 set_target_properties(${NAME} PROPERTIES

@@ -7,15 +7,20 @@
 
 static void _timer_callback(sys_timer_t *timer) {
   objc_assert(timer);
-  if (sys_timer_valid(timer)) {
-    _app_timer_callback(timer);
+  if (!sys_timer_valid(timer)) {
+    return;
   }
 
-  // If the timer is not repeating, invalidate it
-  NXTimer *aTimer = (NXTimer *)timer->userdata;
-  objc_assert(aTimer);
-  if (aTimer && ![aTimer repeats]) {
-    [aTimer invalidate];
+  NXTimer *sender = [(NXTimer *)timer->userdata retain];
+  BOOL once = ![sender repeats];
+  if (once) {
+    sys_timer_finalize(timer);
+  }
+  if (!_app_enqueue_timer(sender)) {
+    if (once) {
+      [sender invalidate];
+    }
+    [sender release];
   }
 }
 
@@ -182,9 +187,13 @@ static void _timer_callback(sys_timer_t *timer) {
  * @brief Manually fires the timer.
  */
 - (void)timerFired {
-  if (_delegate && class_respondsToSelector(object_getClass(_delegate),
+  id<TimerDelegate> delegate = _delegate;
+  if (!_repeats) {
+    _delegate = nil;
+  }
+  if (delegate && class_respondsToSelector(object_getClass(delegate),
                                             @selector(timerFired:))) {
-    [_delegate timerFired:self];
+    [delegate timerFired:self];
   }
 }
 

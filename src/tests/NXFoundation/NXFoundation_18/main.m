@@ -1,4 +1,4 @@
-#include <NXFoundation/NXFoundation.h>
+#include <Foundation/Foundation.h>
 #include <stdio.h>
 #include <string.h>
 #include <tests/tests.h>

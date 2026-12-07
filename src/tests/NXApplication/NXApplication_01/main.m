@@ -1,4 +1,4 @@
-#include <NXApplication/NXApplication.h>
+#include "../../../Application/GPIO+Private.h"
 #include <tests/tests.h>
 
 #ifdef SYSTEM_NAME_PICO
@@ -18,6 +18,7 @@ int test_NXApplication_01(void) {
   GPIO *gpioInput = [GPIO inputWithPin:12];
   objc_assert(gpioInput);
   NXLog(@"GPIO: %p state: %s", gpioInput, [gpioInput state] ? "HIGH" : "LOW");
+  [GPIO finalize];
 
   return 0;
 }

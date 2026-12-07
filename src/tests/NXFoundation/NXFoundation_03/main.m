@@ -1,4 +1,4 @@
-#include <NXFoundation/NXFoundation.h>
+#include <Foundation/Foundation.h>
 #include <tests/tests.h>
 
 @interface TestA : NXObject

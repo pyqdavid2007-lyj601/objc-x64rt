@@ -452,8 +452,9 @@
   }
 
   // Append the C-string to the end of the current string
-  sys_memcpy(_data + _length, [other cStr], otherLength + 1);
+  sys_memmove(_data + _length, [other cStr], otherLength);
   _length += otherLength; // Update length
+  _data[_length] = '\0';
 
   // Return success
   return YES;

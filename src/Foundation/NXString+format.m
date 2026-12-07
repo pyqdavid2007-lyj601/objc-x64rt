@@ -47,12 +47,7 @@ static inline const char *_nxstring_format_identity_handler(id obj) {
  * @brief Custom handler for Foundation that supports %t for NXTimeInterval
  */
 const char *_nxstring_format_time_interval_handler(NXTimeInterval interval) {
-  (void)interval; // Suppress unused parameter warning
-
-  // TODO: Implement time interval formatting
-
-  // Format the time interval as needed
-  return "<t>";
+  return [NXTimeIntervalDescription(interval, Millisecond) cStr];
 }
 
 /**

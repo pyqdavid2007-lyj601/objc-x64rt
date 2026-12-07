@@ -3,11 +3,7 @@ add_executable(${NAME}
     main.m
 )
 target_link_libraries(${NAME} PRIVATE
-    objc-gcc
-    runtime-sys
-    runtime-hw
-    NXFoundation
-    NXApplication
+    Application
 )
 target_compile_definitions(${NAME} PRIVATE
     NXApplicationTest

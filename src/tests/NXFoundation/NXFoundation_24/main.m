@@ -1,4 +1,5 @@
-#include <NXFoundation/NXFoundation.h>
+#include <Foundation/Foundation.h>
+#include <string.h>
 #include <runtime-sys/memory.h>
 #include <stdio.h>
 #include <stdlib.h>

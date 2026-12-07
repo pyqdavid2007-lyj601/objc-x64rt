@@ -41,8 +41,9 @@ extern void net_poll(void) __attribute__((weak));
 ///////////////////////////////////////////////////////////////////////////////
 // CALLBACKS
 
-static void _app_gpio_callback(uint8_t pin, hw_gpio_event_t event,
+static void _app_gpio_callback(uint8_t bank, uint8_t pin, hw_gpio_event_t event,
                                void *userdata) {
+  (void)bank;
   // Get the queue
   sys_event_queue_t *queue = &_app_queue;
   objc_assert(queue);
@@ -72,29 +73,34 @@ static void _app_gpio_callback(uint8_t pin, hw_gpio_event_t event,
 /**
  * @brief Callback function for application timer events.
  */
-void _app_timer_callback(sys_timer_t *timer) {
+BOOL _app_enqueue_timer(NXTimer *timer) {
   sys_event_queue_t *queue = &_app_queue;
   objc_assert(timer);
   objc_assert(queue);
 
-  // If the queue is not valid, return early
   if (!sys_event_queue_valid(queue)) {
-    return;
+    return NO;
   }
 
-  // Create a app_event_t for the GPIO event
   app_event_t *evt = sys_malloc(sizeof(app_event_t));
   if (evt == NULL) {
-    return;
-  } else {
-    evt->type = APP_EVENT_TIMER;   // Set the event type
-    evt->sender = timer->userdata; // Set the sender
+    return NO;
   }
+  evt->type = APP_EVENT_TIMER;
+  evt->sender = timer;
 
-  // Try and push it into the queue
-  if (sys_event_queue_try_push(queue, (void *)evt) == false) {
-    sys_free((void *)evt); // Free the payload if it cannot be pushed
+  if (!sys_event_queue_try_push(queue, evt)) {
+    sys_free(evt);
+    return NO;
   }
+  return YES;
+}
+
+static void _app_event_free(app_event_t *event) {
+  if (event->type == APP_EVENT_TIMER) {
+    [(NXTimer *)event->sender release];
+  }
+  sys_free(event);
 }
 
 /**
@@ -232,7 +238,11 @@ void _app_power_callback(hw_power_t *power, hw_power_flag_t flags,
   // Release retained resources (delegates are not retained)
   [_args release];
 
-  // Finalize the event queue
+  sys_event_queue_shutdown(&_app_queue);
+  app_event_t *event;
+  while ((event = sys_event_queue_try_pop(&_app_queue)) != NULL) {
+    _app_event_free(event);
+  }
   sys_event_queue_finalize(&_app_queue);
 
   // Clear the properties
@@ -348,23 +358,16 @@ void _app_power_callback(hw_power_t *power, hw_power_flag_t flags,
     case APP_EVENT_GPIO:
       _gpio_callback(app_event->pin, app_event->event);
       break;
-    case APP_EVENT_TIMER: {
-      // sender is stored as void* in the event; cast to id before messaging
-      id sender = (id<RetainProtocol>)app_event->sender;
-      if (sender && [sender isKindOfClass:[NXTimer class]]) {
-        // We retain the sender to ensure it stays alive during the callback
-        [sender retain];
-        [(NXTimer *)sender timerFired];
-        [sender release];
-      }
-    } break;
+    case APP_EVENT_TIMER:
+      [(NXTimer *)app_event->sender timerFired];
+      break;
     default:
       // Unknown event type
       break;
     }
 
     // Free the allocated event - release it
-    sys_free(app_event);
+    _app_event_free(app_event);
 
     // Drain the autorelease pool
     // TODO: Only do this on the main thread, and maybe less often than once

@@ -168,9 +168,14 @@ int test_hashtable_chaining(void) {
     test_assert(found->value == values[i]);
   }
 
-  // Note: We can't directly test chaining structure since hashtable is opaque,
-  // but the fact that all 5 items can be stored and retrieved in a size-1 table
-  // proves that chaining is working correctly
+  sys_hashtable_entry_t *last =
+      sys_hashtable_get_key(table, hash_string(keys[4]), keys[4]);
+  test_assert(sys_hashtable_delete_key(table, hash_string(keys[0]), keys[0]));
+  bool samekey = false;
+  test_assert(sys_hashtable_put(table, hash_string(keys[4]), keys[4],
+                                &samekey) == last);
+  test_assert(samekey);
+  test_assert(sys_hashtable_count(table) == 4);
 
   // Clean up
   sys_hashtable_finalize(table);

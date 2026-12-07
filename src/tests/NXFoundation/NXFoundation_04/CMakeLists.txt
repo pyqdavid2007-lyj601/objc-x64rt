@@ -3,6 +3,6 @@ add_executable(${NAME}
     main.m
 )
 target_link_libraries(${NAME} PRIVATE
-    NXFoundation
+    Foundation
 )
 add_test(NAME ${NAME} COMMAND ${NAME})

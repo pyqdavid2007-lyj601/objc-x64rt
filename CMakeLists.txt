@@ -104,6 +104,7 @@ add_compile_options(
 add_subdirectory("src/malloc")
 add_subdirectory("src/runtime-${RUNTIME}")
 add_subdirectory("src/runtime-sys/${SYSTEM_NAME_LOWER}")
+target_include_directories(runtime-sys PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include/runtime-${RUNTIME}")
 add_subdirectory("src/runtime-hw/${SYSTEM_NAME_LOWER}")
 add_subdirectory("src/runtime-net/${SYSTEM_NAME_LOWER}")
 add_subdirectory("src/runtime-fs/${SYSTEM_NAME_LOWER}")

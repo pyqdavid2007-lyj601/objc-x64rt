@@ -1,4 +1,5 @@
-#include <NXFoundation/NXFoundation.h>
+#include <Foundation/Foundation.h>
+#include <string.h>
 #include <tests/tests.h>
 
 int main() {
@@ -48,9 +49,7 @@ int main() {
   test_assert(strcmp(os, os2) == 0);
   NXLog(@"Architecture OS consistency test passed");
 
-  // Verify OS is one of expected values
-  test_assert(strcmp(os, "darwin") == 0 || strcmp(os, "linux") == 0 ||
-              strcmp(os, "pico") == 0);
+  test_assert(strcmp(os, SYSTEM_NAME) == 0);
   NXLog(@"Architecture OS validation test passed");
 
   // Test NXArchProcessor
@@ -66,25 +65,15 @@ int main() {
   test_assert(strcmp(processor, processor2) == 0);
   NXLog(@"Architecture processor consistency test passed");
 
-  // Verify processor is one of expected values
-  test_assert(strcmp(processor, "arm64") == 0 ||
-              strcmp(processor, "x86-64") == 0 ||
-              strcmp(processor, "aarch64") == 0 ||
-              strcmp(processor, "cortex-m0plus") == 0);
+  test_assert(strcmp(processor, SYSTEM_PROCESSOR) == 0);
   NXLog(@"Architecture processor validation test passed");
 
   // Test cross-function consistency
-  // On 64-bit systems, we expect certain processor types
-  if (bits == 64) {
-    test_assert(strcmp(processor, "arm64") == 0 ||
-                strcmp(processor, "x86-64") == 0 ||
-                strcmp(processor, "aarch64") == 0);
-    NXLog(@"64-bit architecture consistency test passed");
-  }
+  test_assert(bits == sizeof(void *) * 8);
 
   // Test that endianness makes sense for known processors
   if (strcmp(processor, "arm64") == 0 || strcmp(processor, "aarch64") == 0 ||
-      strcmp(processor, "x86-64") == 0 ||
+      strcmp(processor, "x86-64") == 0 || strcmp(processor, "x86_64") == 0 ||
       strcmp(processor, "cortex-m0plus") == 0) {
     test_assert(endian == NXLittleEndian);
     NXLog(@"Processor-endian consistency test passed");

@@ -1,4 +1,4 @@
-#include <NXFoundation/NXFoundation.h>
+#include <Foundation/Foundation.h>
 
 int main() {
   [NXThread sleepForTimeInterval:2 * Second];

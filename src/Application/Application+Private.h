@@ -6,9 +6,9 @@
 #include <Application/Application.h>
 
 /**
- * @brief Callback function for application timer events.
+ * @brief Transfer a retained timer to the event queue on success.
  */
-void _app_timer_callback(sys_timer_t *timer);
+BOOL _app_enqueue_timer(NXTimer *timer);
 
 /**
  * @brief Callback function for power management events.
