@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: MIT-0
+#include "blocks.h"
 #include <Block.h>
 #include <objc/objc.h>
 #include <Foundation/Retain+Protocol.h>
-
-extern void *_NSConcreteGlobalBlock[], *_NSConcreteStackBlock[], *_NSConcreteMallocBlock[];
-
-static BOOL is_block(id object) {
-  void *isa = object_getClass(object);
-  return isa == _NSConcreteGlobalBlock || isa == _NSConcreteStackBlock ||
-         isa == _NSConcreteMallocBlock;
-}
 
 void objc_setProperty(id self, SEL selector OBJC_UNUSED, ptrdiff_t offset,
                       id value, BOOL atomic, BOOL copy) {

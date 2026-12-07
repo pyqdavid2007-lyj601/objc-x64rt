@@ -8,6 +8,10 @@
   // No-op
 }
 
++ (id)retain { return self; }
++ (void)release {}
++ (id)autorelease { return self; }
+
 + (id)alloc {
   id obj = (id)objc_malloc(class_getInstanceSize(self));
   if (obj) {

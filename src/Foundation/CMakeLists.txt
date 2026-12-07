@@ -56,5 +56,20 @@ if(RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
         "$<$<COMPILE_LANGUAGE:OBJC>:-Xclang=-fobjc-runtime-has-weak;-Xclang=-fobjc-weak>")
     # Clang emits weak imports, which alone do not extract a static archive member.
     target_link_options(FoundationWeakLocals INTERFACE "LINKER:-u,objc_initWeak")
+
+    add_library(FoundationARC INTERFACE)
+    add_library(FoundationExceptions INTERFACE)
+    foreach(target FoundationARC FoundationExceptions)
+        target_link_libraries(${target} INTERFACE Foundation)
+        target_include_directories(${target} INTERFACE
+            ${CMAKE_CURRENT_LIST_DIR}/../../include/runtime-gcc
+            ${CMAKE_CURRENT_LIST_DIR}/../../include)
+    endforeach()
+    target_compile_options(FoundationARC INTERFACE
+        "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-runtime=objfw;-fobjc-arc;-fconstant-string-class=NXConstantString>")
+    target_link_options(FoundationARC INTERFACE "LINKER:-u,__objc_class_name_NXConstantString")
+
+    target_compile_options(FoundationExceptions INTERFACE
+        "$<$<COMPILE_LANGUAGE:OBJC>:-fexceptions;-fobjc-exceptions;-fobjc-arc-exceptions>")
 endif()
 

@@ -6,16 +6,22 @@
  */
 #pragma once
 
+#ifdef __clang__
+typedef __unsafe_unretained id NXEnumerationItem;
+#else
+typedef id NXEnumerationItem;
+#endif
+
 typedef struct {
   unsigned long state;
-  id *itemsPtr;
+  NXEnumerationItem *itemsPtr;
   unsigned long *mutationsPtr;
   unsigned long extra[5];
 } NXFastEnumerationState;
 
 @protocol NXFastEnumeration
 - (unsigned long)countByEnumeratingWithState:(NXFastEnumerationState *)state
-                                     objects:(id *)buffer
+                                     objects:(NXEnumerationItem *)buffer
                                        count:(unsigned long)count;
 @end
 

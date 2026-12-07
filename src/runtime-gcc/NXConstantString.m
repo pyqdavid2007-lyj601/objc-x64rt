@@ -45,6 +45,10 @@
   return self;
 }
 
+- (id)autorelease {
+  return self;
+}
+
 - (void)release {
   // NXConstantString is immutable, so we do nothing
 }

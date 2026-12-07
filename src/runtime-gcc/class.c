@@ -31,7 +31,7 @@ void __objc_class_register(objc_class_t *p) {
     return;
   }
 #ifdef OBJCDEBUG
-  sys_printf("__objc_class_register %c[%s] @%p size=%lu\n",
+  sys_printf("__objc_class_register %c[%s] @%p size=%ld\n",
              p->info & objc_class_flag_meta ? '+' : '-', p->name, p, p->size);
 #endif
   for (int i = 0; i < CLASS_TABLE_SIZE; i++) {
@@ -83,6 +83,18 @@ Class objc_lookup_class(const char *name) {
   return cls && (__objc_flags(cls) & objc_class_flag_resolved) ? cls : Nil;
 }
 
+static void resolve_relative_ivars(Class cls, Class parent) {
+  long base = parent ? parent->size : 0;
+  cls->size = base - cls->size;
+  int **offsets = cls->ivar_offsets;
+  struct objc_ivar_list *list = cls->ivars;
+  for (int i = 0; list && i < list->count; ++i) {
+    // A relative offset can be negative when a subclass uses its parent's tail padding.
+    list->ivars[i].offset += base;
+    *offsets[i] = list->ivars[i].offset;
+  }
+}
+
 void __objc_class_resolve_all(void) {
   BOOL progress;
   do {
@@ -94,6 +106,8 @@ void __objc_class_resolve_all(void) {
       Class parent = objc_lookup_class((const char *)cls->superclass);
       if (cls->superclass && !parent)
         continue;
+      if (__objc_flags(cls) & objc_class_flag_relative_ivars)
+        resolve_relative_ivars(cls, parent);
       cls->superclass = parent;
       Class meta = cls->metaclass;
       meta->superclass = parent ? parent->metaclass : Nil;

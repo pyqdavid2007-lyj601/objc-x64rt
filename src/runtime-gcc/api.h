@@ -36,6 +36,11 @@ struct objc_module {
   struct objc_symtab *symtab; // Pointer to the symbol table for this module
 };
 
+struct objc_arc_module {
+  struct objc_module header;
+  int ownership;
+};
+
 struct objc_object {
   struct objc_class *isa; // Pointer to the class of this object
 };
@@ -47,7 +52,7 @@ struct objc_class {
   const char *name;   // Name of the class
   long version;       // Version of the class (unused)
   unsigned long info; // Bitmask containing class-specific objc_class_flags
-  unsigned long size; // Total size of the class, including all superclasses
+  long size;          // Instance size; negative local size for late-bound ivars
   struct objc_ivar_list
       *ivars; // List of instance variables defined in this class
   struct objc_method_list
@@ -72,6 +77,7 @@ enum objc_class_flags {
       0x08, // Indicates the class has been initialized by the runtime
   objc_class_flag_initializing = 0x10000,
   objc_class_flag_loaded = 0x20000,
+  objc_class_flag_relative_ivars = 0x40000,
 };
 
 static inline unsigned long __objc_flags(Class cls) {

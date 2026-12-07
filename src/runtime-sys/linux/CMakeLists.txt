@@ -7,7 +7,6 @@ find_package(OpenSSL REQUIRED)
 add_library(${NAME} STATIC
     abort.c
     env.c
-    exception.c
     sys.c
     timer.c
     ../openssl/hash.c
@@ -31,6 +30,9 @@ add_library(${NAME} STATIC
     ../all/printf.c
     ../all/strcmp.c
 )
+if(NOT (CMAKE_OBJC_COMPILER_ID STREQUAL "Clang" AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$"))
+    target_sources(${NAME} PRIVATE exception.c)
+endif()
 target_include_directories(${NAME} PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/../../../include
     ${TOOLCHAIN_PATH}/include

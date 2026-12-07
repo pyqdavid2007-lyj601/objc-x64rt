@@ -92,7 +92,7 @@ objc_property_t class_getProperty(Class cls, const char *name) {
   for (; name && cls; cls = cls->superclass) {
     // The versioned Clang class layout extends the original GCC class record.
     Class meta = (__objc_flags(cls) & objc_class_flag_meta) ? cls : cls->metaclass;
-    if (meta->size < sizeof(struct objc_class) || cls->abi_version != 1)
+    if (meta->size < (long)sizeof(struct objc_class) || cls->abi_version != 1)
       continue;
     for (struct objc_property_list *list = cls->properties; list; list = list->next)
       for (int i = 0; i < list->count; ++i)

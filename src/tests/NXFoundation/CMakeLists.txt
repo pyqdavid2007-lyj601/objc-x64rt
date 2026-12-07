@@ -37,4 +37,8 @@ endif()
 if(TARGET FoundationSubscripts)
     add_subdirectory(NXFoundation_29)
 endif()
+if(TARGET FoundationARC)
+    add_subdirectory(NXFoundation_30)
+    add_subdirectory(NXFoundation_31)
+endif()
 

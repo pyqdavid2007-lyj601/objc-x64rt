@@ -158,7 +158,7 @@ int main() {
   printf("\nTest 10: Testing NXTimeIntervalMilliseconds with NXDate "
          "operations...\n");
   NXDate *msDate1 = [NXDate date];
-  NXDate *msDate2 = [NXDate date];
+  NXDate *msDate2 = [msDate1 dateByAddingTimeInterval:0];
 
   NXTimeInterval largeDiff =
       3 * Hour + 45 * Minute + 30 * Second + 750 * Millisecond;

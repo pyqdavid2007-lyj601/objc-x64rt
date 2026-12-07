@@ -3,6 +3,7 @@
 set(NAME "objc-gcc")
 
 add_library(${NAME} STATIC
+    arc.m
     blocks.c
     block-copy.m
     weak.c
@@ -22,6 +23,10 @@ add_library(${NAME} STATIC
     protocol.c
     statics.c
 )
+if(CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
+   AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$")
+    target_sources(${NAME} PRIVATE exception.c)
+endif()
 target_include_directories(${NAME} PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/../../include/runtime-gcc
     ${CMAKE_CURRENT_LIST_DIR}/../../include
