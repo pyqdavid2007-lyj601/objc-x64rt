@@ -39,6 +39,14 @@ target_link_libraries(${NAME} PUBLIC
     objc-gcc
 )
 
+set(OBJC_SUBSCRIPT_PLUGIN "" CACHE FILEPATH "Host Clang plugin for GCC-runtime object subscripting")
+if(OBJC_SUBSCRIPT_PLUGIN AND RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID MATCHES "Clang")
+    add_library(FoundationSubscripts INTERFACE)
+    target_link_libraries(FoundationSubscripts INTERFACE Foundation)
+    target_compile_options(FoundationSubscripts INTERFACE
+        "$<$<COMPILE_LANGUAGE:OBJC>:-fplugin=${OBJC_SUBSCRIPT_PLUGIN}>")
+endif()
+
 if(RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
    AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF"
    AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$")

@@ -34,4 +34,7 @@ if(TARGET FoundationWeakLocals)
     add_subdirectory(NXFoundation_27)
     add_subdirectory(NXFoundation_28)
 endif()
+if(TARGET FoundationSubscripts)
+    add_subdirectory(NXFoundation_29)
+endif()
 
