@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <runtime-hw/power.h>
 #include <stdbool.h>
 #include <stdint.h>

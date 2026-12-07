@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file MQTTDelegate+Protocol.h
  * @brief Defines the MQTTDelegate for MQTT events.

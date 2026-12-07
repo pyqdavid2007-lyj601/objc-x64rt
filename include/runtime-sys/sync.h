@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file sync.h
  * @brief Synchronization primitives for thread-safe operations.

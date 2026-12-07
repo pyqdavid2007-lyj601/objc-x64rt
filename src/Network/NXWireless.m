@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "NXWireless+Private.h"
 #include "NXWirelessNetwork+Private.h"
 #include <Network/Network.h>

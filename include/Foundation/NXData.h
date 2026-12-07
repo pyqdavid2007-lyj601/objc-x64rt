@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXData.h
  * @brief Defines a structure for storing binary data.

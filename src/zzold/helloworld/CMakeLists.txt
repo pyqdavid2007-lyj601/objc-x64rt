@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # Compile pico version of helloworld
 set(NAME "helloworld-armv6m-pico")

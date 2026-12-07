@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file Collection+Protocol.h
  * @brief Defines a protocol that adds collection methods for an Object.

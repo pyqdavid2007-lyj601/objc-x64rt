@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNotFound.h
  * @brief Constants for representing "not found" values.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_lsm303.h
  * @brief LSM303D 3D Accelerometer and Magnetometer Driver

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include "infrared_rx.pio.h"
 #include <hardware/clocks.h>

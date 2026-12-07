@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXWirelessNetwork.h
  * @brief Defines the NXWirelessNetwork class for specifying wireless network

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # Test cases - objc runtime
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/runtime_01)

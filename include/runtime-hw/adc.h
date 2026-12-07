@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file adc.h
  * @brief ADC (Analog-to-Digital Converter) interface

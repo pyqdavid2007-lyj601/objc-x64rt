@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file ntp.h
  * @brief Network Time Protocol (NTP) interface

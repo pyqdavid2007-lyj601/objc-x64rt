@@ -1,5 +1,7 @@
 # Test Suite Documentation
 
+Modified by objc-x64rt.
+
 This directory contains test coverage for the runtime, NXFoundation and NXApplication frameworks. Tests can be run with `make tests` from the project root directory.
 
 The tests are designed to work correctly in both debug and release builds (`RELEASE=1`), with proper handling of assertions and error conditions.

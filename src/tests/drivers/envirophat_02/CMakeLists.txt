@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "envirophat_02")
 add_executable(${NAME}
     main.c

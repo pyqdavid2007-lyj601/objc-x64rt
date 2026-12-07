@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/runtime/led/main.c
  * @brief LED control example

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNumberInt16.h
  * @brief Defines the NXNumberInt16 class, which represents 16-bit integers

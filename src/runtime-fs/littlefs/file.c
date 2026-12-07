@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "lfs.h"
 #include "private.h"
 #include <runtime-fs/fs.h>

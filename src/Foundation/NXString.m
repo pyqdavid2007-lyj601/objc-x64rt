@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXString+format.h"
 #include "NXString+unicode.h"
 #include <Foundation/Foundation.h>

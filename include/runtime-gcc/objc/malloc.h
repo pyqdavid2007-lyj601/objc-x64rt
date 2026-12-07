@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file malloc.h
  * @brief Memory allocation functions for the Objective-C runtime.

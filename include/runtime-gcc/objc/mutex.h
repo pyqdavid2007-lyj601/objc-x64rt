@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file mutex.h
  * @brief Object synchronization and locking functions for the Objective-C

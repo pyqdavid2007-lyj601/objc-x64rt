@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file spi.h
  * @brief SPI (Serial Peripheral Interface) interface

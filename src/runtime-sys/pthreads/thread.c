@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file thread.c
  * @brief pthread-based thread management implementation

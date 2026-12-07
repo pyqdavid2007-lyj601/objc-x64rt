@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <runtime-sys/sys.h>
 #include <signal.h>
 #include <stdbool.h>

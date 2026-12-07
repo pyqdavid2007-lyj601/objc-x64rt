@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file lsm303.c
  * @brief LSM303D Accelerometer/Magnetometer Driver implementation

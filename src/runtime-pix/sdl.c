@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <SDL3/SDL.h>
 #include <runtime-pix/pix.h>
 #include <runtime-sys/sys.h>

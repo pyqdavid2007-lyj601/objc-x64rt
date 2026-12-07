@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Dockerfile to build a Debian Bookworm environment for compilation and testing.
 # works with Docker on Macintosh, which can run both ARM64 and x86_64 images.
 #

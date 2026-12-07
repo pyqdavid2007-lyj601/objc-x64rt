@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXInputManager+Types.h
  * @brief Application framework input manager types

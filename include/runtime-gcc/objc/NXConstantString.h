@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXConstantString.h
  * @brief Defines the NXConstantString class for constant strings.

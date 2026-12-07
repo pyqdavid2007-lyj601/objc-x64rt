@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/runtime/infrared/main.c
  * @brief Test infrared receiver library

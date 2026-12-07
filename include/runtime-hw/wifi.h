@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file wifi.h
  * @brief Wi-Fi management interface

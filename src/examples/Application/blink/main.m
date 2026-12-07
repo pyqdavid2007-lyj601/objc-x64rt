@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/Application/blink/main.m
  * @brief Example showing how to blink the on-board status LED

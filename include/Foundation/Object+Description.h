@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file Object+Description.h
  * @brief Adds a description method to the Object class.

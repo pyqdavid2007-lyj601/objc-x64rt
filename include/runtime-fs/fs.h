@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file fs.h
  * @brief File system abstraction layer for lightweight embedded & host storage.

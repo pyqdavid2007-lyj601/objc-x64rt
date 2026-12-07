@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #ifdef SUPPORTED_SDL3
 #include <SDL3/SDL.h>
 #endif

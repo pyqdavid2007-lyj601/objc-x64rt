@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "GPIO+Private.h"
 #include "NXTimer+Private.h"
 #include <Application/Application.h>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file lsm303_registers.h
  * @brief LSM303D Accelerometer/Magnetometer register definitions

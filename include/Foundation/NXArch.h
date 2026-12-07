@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXArch.h
  * @brief Architecture-related constants, types, and functions for Foundation.

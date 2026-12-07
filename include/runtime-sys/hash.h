@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file hash.h
  * @brief Methods for hash generation from data.

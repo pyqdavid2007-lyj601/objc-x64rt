@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file  examples/Application/gpio/main.m
  * @brief Example showing how to respond to GPIO events in an

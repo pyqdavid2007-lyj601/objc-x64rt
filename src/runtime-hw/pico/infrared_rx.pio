@@ -1,3 +1,4 @@
+; SPDX-License-Identifier: Apache-2.0
 ;
 ; IR Receiver PIO Program
 ; Requires something like a TSOP38238 to be connected to

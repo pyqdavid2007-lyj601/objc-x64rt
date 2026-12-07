@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "infrared_rx.h"
 #include "infrared_rx.pio.h"
 #include <runtime-hw/hw.h>

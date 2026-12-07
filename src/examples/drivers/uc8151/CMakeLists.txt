@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "uc8151")
 add_executable(${NAME}
     main.c

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNumberUnsignedInt32.h
  * @brief Defines the NXNumberUnsignedInt32 class, which represents 32-bit

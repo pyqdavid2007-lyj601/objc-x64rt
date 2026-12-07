@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXDate.h
  * @brief Defines the NXDate class for date and time manipulation.

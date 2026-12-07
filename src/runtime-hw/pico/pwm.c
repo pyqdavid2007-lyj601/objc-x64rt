@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <hardware/clocks.h>
 #include <hardware/gpio.h>
 #include <hardware/pwm.h>

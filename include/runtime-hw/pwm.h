@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file pwm.h
  * @brief Pulse Width Modulation (PWM) interface

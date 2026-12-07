@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // LittleFS file-backed volume implementation
 #include "lfs.h"
 #include "private.h"

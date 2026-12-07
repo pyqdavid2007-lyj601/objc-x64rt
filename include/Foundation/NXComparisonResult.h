@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXComparisonResult.h
  * @brief Defines the NXComparisonResult enumeration used for comparison

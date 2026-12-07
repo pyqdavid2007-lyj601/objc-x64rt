@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_tcs3472.h
  * @brief TCS3472 RGB Color Sensor Driver

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXArray.h
  * @brief Defines an array class for storing ordered objects.

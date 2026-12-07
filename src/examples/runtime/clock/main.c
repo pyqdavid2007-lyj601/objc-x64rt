@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file main.c
  * @brief A clock example using system date and time functions.

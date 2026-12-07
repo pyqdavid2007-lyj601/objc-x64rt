@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXLog.h
  * @brief Defines a logging function for printing formatted messages.

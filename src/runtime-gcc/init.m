@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <objc/objc.h>
 
 /* Generate references to Object and NXConstantString classes since they are

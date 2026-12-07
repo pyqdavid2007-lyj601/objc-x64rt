@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file runtime-gcc/objc/assert.h
  * @brief Defines a custom assertion macro.

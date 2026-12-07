@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNumberZero.h
  * @brief Defines the NXNumberZero class, which represents a singleton zero

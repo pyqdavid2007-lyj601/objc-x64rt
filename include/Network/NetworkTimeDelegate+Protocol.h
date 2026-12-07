@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NetworkTimeDelegate+Protocol.h
  * @brief Defines the NetworkTimeDelegate for network time events.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file i2c.h
  * @brief I2C (Inter-Integrated Circuit) interface

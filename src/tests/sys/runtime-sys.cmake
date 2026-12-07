@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # Test cases - runtime-sys
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/sys_00)

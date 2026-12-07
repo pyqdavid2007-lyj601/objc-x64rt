@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "NXString+format.h"
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>

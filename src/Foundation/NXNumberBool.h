@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNumberBool.h
  * @brief Defines the NXNumberBool class, which represents boolean values.

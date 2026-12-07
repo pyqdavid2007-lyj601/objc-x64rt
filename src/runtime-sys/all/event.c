@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <runtime-sys/sys.h>
 
 sys_event_queue_t sys_event_queue_init(size_t capacity) {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/Network/scan/main.m
  * @brief Example showing how to scan for Wi-Fi networks

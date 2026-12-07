@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file LED.h
  * @brief Defines a class for controlling Light Emitting Diodes (LEDs).

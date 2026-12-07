@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file tcs3472_registers.h
  * @brief TCS3472 Color Light-to-Digital Converter register definitions

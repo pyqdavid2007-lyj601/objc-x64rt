@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <pico/binary_info.h>
 #include <pico/unique_id.h>
 #include <runtime-sys/sys.h>

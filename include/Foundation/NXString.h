@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXString.h
  * @brief Defines the NXString class, which provides string manipulation

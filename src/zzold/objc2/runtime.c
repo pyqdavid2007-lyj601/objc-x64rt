@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "runtime.h"
 #include "debug.h"
 #include <objc/runtime.h>

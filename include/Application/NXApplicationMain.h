@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXApplicationMain.h
  * @brief Application framework main entry point

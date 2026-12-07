@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Platform / hardware
 #include <hardware/gpio.h>
 #ifdef PICO_CYW43_SUPPORTED

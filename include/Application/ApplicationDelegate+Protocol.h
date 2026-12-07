@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file ApplicationDelegate+Protocol.h
  * @brief Defines a protocol for the application delegate.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXInputManager.h
  * @brief The input manager class for handling user input.

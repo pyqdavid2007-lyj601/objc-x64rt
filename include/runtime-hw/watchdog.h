@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file watchdog.h
  * @brief Hardware Watchdog Timer Abstraction Layer

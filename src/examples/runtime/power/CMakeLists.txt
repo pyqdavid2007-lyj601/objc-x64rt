@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "runtime_power")
 add_executable(${NAME}
     main.c

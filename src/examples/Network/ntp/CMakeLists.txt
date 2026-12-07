@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "ntp.app")
 add_executable(${NAME}
     main.m

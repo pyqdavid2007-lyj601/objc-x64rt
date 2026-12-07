@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <hardware/adc.h>
 #include <runtime-sys/sys.h>
 #if PICO_CYW43_SUPPORTED

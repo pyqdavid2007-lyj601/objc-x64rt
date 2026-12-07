@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "hardware/platform_defs.h"
 #include "pico/multicore.h"
 #include <pico/stdlib.h>

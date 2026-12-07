@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXThread.h
  * @brief Defines the NXThread class for thread management.

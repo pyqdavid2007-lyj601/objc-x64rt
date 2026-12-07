@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 AND MIT-0
+# Modified by objc-x64rt.
 set(NAME "NXApplication_01")
 add_executable(${NAME}
     main.m

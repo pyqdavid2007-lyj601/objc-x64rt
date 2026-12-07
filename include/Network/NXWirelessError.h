@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXWirelessError.h
  * @brief Defines the NXWirelessError enumeration for wireless connection

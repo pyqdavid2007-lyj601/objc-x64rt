@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include "GPIO+Private.h"
 #include <Application/Application.h>
 #include <runtime-hw/hw.h>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXObject.h
  * @brief Defines the NXObject class, the base class for the Foundation

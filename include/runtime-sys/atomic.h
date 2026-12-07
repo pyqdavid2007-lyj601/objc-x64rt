@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file atomic.h
  * @brief Simple atomic uint32_t API (get, set, increment, decrement).

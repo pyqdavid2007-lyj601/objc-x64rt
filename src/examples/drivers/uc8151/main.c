@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file main.c
  * @brief UC8151 e-paper display example

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file waitgroup.c
  * @brief Pico-specific waitgroup implementation using multicore primitives

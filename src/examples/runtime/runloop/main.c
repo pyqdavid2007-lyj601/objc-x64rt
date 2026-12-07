@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file main.c
  * @brief Pico event queue as a runloop example

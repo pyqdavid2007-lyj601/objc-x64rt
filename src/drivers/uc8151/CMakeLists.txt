@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # UC8151 E-Paper Display Driver
 # Append source files to the parent DRIVER_SOURCES list

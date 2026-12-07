@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Installation prefix and build directory
 BUILD_DIR ?= build
 PREFIX ?= /opt/picofuse

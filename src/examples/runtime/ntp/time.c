@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <runtime-sys/sys.h>
 
 static const char *days_of_week[] = {"Sunday",    "Monday",   "Tuesday",

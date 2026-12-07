@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file GPIO+Private.h
  * @brief GPIO class private header.

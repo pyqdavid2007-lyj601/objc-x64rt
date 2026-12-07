@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # https://www.adafruit.com/product/3194
 list(APPEND DRIVER_SOURCES

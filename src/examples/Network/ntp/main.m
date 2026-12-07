@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/Network/connect/main.m
  * @file examples/Network/ntp/main.m

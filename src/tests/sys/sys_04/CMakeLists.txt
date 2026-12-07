@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "sys_04")
 
 if(CMAKE_SYSTEM_NAME STREQUAL "PICO")

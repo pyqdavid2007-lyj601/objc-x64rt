@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 set(NAME "runtime_30")
 add_executable(${NAME}
     main.m

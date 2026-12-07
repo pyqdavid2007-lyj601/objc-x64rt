@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file runtime.h
  * @brief Defines the core types and functions of the Objective-C runtime.

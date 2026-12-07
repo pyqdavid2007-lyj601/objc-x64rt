@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file GPIODelegate+Protocol.h
  * @brief Defines a protocol for the GPIO delegate.

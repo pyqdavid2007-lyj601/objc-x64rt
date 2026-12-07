@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file cond.c
  * @brief Pico-specific condition variable implementation using semaphores

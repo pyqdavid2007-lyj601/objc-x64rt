@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <pico/time.h>
 #include <runtime-sys/sys.h>
 #include <runtime-sys/timer.h>

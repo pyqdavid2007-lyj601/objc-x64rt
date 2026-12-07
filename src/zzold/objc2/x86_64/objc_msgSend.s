@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 .text
 .globl _objc_msgSend
 .globl _objc_msgSend_impl

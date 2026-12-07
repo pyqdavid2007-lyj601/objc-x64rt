@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 AND MIT-0
+# Modified by objc-x64rt.
 
 cmake_minimum_required(VERSION 3.25)
 set(CMAKE_C_STANDARD 11)

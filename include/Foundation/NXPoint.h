@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXPoint.h
  * @brief 2D point type and operations.

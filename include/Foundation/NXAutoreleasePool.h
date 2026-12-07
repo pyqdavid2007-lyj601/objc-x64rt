@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXAutoreleasePool.h
  * @brief Defines the NXAutoreleasePool class for managing autoreleased objects.

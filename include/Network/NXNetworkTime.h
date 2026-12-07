@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNetworkTime.h
  * @brief Defines the NXNetworkTime class for managing network time

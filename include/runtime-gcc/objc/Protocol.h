@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file Protocol.h
  * @brief Objective-C protocols definition.

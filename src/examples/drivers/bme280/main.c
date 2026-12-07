@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file main.c
  * @brief An example of reading and writing BME280 operating modes and sensor

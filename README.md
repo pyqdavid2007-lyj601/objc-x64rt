@@ -6,6 +6,12 @@ This is a minimal Objective C runtime written in C, designed to be portable acro
 - [View the list of all files](https://djthorpe.github.io/objc/files.html)
 - [View the list of all functions](https://djthorpe.github.io/objc/globals_func.html)
 
+## License
+
+This fork modifies [djthorpe/objc at `9757948`](https://github.com/djthorpe/objc/tree/975794836feee09786d1d4d00af5247d26b14a70). Unless otherwise noted, code inherited from that revision remains under the [Apache License 2.0](LICENSE).
+
+The [MIT No Attribution license (MIT-0)](LICENSES/MIT-0.txt) applies to the original additions and modifications that the `objc-x64rt` contributors have the right to license, including their changes in [`bb61fe3`](https://github.com/pyqdavid2007-lyj601/objc-x64rt/commit/bb61fe32513b22cf4ec0b46c202e8bf4ab4ba5cd). In a modified upstream file, this grant covers only those changes. Third-party material, including the submodules in `third_party/`, retains its own licenses.
+
 ## Requirements
 
 You will minimally need the following tools to build the runtime:

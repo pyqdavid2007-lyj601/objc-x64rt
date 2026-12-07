@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file event.h
  * @brief Defines event queue functionality for producer/consumer patterns.

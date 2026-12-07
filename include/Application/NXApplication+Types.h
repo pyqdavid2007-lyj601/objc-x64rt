@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXApplicationTypes.h
  * @brief Application framework types

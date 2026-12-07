@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Centralized installation logic for installation
 include(GNUInstallDirs)
 

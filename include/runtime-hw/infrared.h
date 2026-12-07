@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file infrared.h
  * @brief Infrared (IR) receiver interface

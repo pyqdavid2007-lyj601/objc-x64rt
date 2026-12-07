@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file hashtable.h
  * @brief A hash table implementation.

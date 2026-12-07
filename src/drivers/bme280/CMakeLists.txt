@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # BME280 Temperature, Pressure, and Humidity Sensor Driver
 # Append source files to the parent DRIVER_SOURCES list

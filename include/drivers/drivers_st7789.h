@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_st7789.h
  * @brief ST7789 TFT LCD display driver interface

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXTimer.h
  * @brief Defines a class for controlling timers.

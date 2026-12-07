@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file examples/Application/timer/main.m
  * @brief Example showing how to create a simple application that

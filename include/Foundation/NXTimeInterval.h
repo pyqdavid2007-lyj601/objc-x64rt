@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXTimeInterval.h
  * @brief Time interval type and constants for duration measurements.

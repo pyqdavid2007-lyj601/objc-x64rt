@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #include <runtime-net/ntp.h>
 
 struct net_ntp_t {

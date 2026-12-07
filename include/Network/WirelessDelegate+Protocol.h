@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file WirelessDelegate+Protocol.h
  * @brief Defines the WirelessDelegateProtocol for wireless events.

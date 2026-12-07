@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_uc8151.h
  * @brief UC8151 e-paper display driver interface

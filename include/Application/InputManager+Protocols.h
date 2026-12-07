@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file InputManager+Protocols.h
  * @brief Defines protocols for the input manager delegate.

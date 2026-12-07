@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include <runtime-hw/hw.h>
 #include <runtime-pix/pix.h>

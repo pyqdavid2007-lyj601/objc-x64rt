@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_envirophat.h
  * @brief Enviro pHAT sensor interface

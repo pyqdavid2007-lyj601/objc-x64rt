@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXTimer+Private.h
  * @brief Timer class private header.

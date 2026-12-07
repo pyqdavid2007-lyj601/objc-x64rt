@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXZone.h
  * @brief Defines the NXZone class for memory management.

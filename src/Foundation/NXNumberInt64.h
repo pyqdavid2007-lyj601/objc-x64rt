@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file NXNumberInt64.h
  * @brief Defines the NXNumberInt64 class, which represents 64-bit integers

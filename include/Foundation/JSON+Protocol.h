@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file JSON+Protocol.h
  * @brief Defines a protocol that adds JSON methods for an Object.

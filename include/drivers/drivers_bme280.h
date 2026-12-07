@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file drivers_bme280.h
  * @brief BME280 Temperature, Pressure, and Humidity Sensor Driver

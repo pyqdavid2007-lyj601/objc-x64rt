@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * @file runtime-sys/assert.h
  * @brief Defines a custom assertion macro.

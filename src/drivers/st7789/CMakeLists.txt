@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 
 # ST7789 TFT LCD display driver interface
 # Append source files to the parent DRIVER_SOURCES list
