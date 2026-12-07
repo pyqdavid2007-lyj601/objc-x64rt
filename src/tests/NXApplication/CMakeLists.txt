@@ -3,3 +3,6 @@
 
 # Application tests
 add_subdirectory(NXApplication_01)
+if(CMAKE_OBJC_COMPILER_ID MATCHES "Clang")
+    add_subdirectory(blocks)
+endif()

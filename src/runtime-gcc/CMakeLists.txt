@@ -4,6 +4,7 @@ set(NAME "objc-gcc")
 
 add_library(${NAME} STATIC
     blocks.c
+    block-copy.m
     category.c
     class.c
     dtable.c
@@ -23,4 +24,7 @@ target_include_directories(${NAME} PRIVATE
 )
 target_link_libraries(${NAME} PUBLIC
     runtime-sys
+)
+target_compile_options(${NAME} INTERFACE
+    "$<$<COMPILE_LANG_AND_ID:OBJC,Clang,AppleClang>:-fblocks>"
 )

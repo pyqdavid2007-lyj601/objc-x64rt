@@ -2,10 +2,32 @@
 // Modified by objc-x64rt.
 #include "Application+Private.h"
 #include <Application/Application.h>
+#include <Block.h>
 #include <runtime-sys/sys.h>
 
 ///////////////////////////////////////////////////////////////////////////////
 // CALLBACK
+
+static char delivering_block;
+
+#ifdef __BLOCKS__
+static void deliver_block(void **slot, NXTimer *sender, BOOL repeats) {
+  // Transfer the timer's reference to this invocation. Invalidation can clear
+  // the slot while the callback runs, including from inside the callback.
+  void *value = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
+  if (!value || value == &delivering_block ||
+      !__atomic_compare_exchange_n(slot, &value, repeats ? &delivering_block : NULL,
+                                   false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+    return;
+
+  void (^block)(NXTimer *) = value;
+  block(sender);
+  void *expected = &delivering_block;
+  if (!repeats || !__atomic_compare_exchange_n(slot, &expected, value, false,
+                                               __ATOMIC_RELEASE, __ATOMIC_RELAXED))
+    Block_release(block);
+}
+#endif
 
 static void _timer_callback(sys_timer_t *timer) {
   objc_assert(timer);
@@ -41,7 +63,9 @@ static void _timer_callback(sys_timer_t *timer) {
   }
 
   // Initialize the timer with default values
+  _timer = (sys_timer_t){0};
   _delegate = nil;
+  _block = NULL;
   _repeats = NO;
   _interval = 0;
 
@@ -83,6 +107,23 @@ static void _timer_callback(sys_timer_t *timer) {
   return [[[self alloc] initWithInterval:interval repeats:repeats] autorelease];
 }
 
+#ifdef __BLOCKS__
++ (NXTimer *)timerWithInterval:(NXTimeInterval)interval repeats:(BOOL)repeats
+                        block:(void (^)(NXTimer *))block {
+  if (!block)
+    return nil;
+  NXTimer *timer = [[self alloc] initWithInterval:interval repeats:repeats];
+  if (!timer)
+    return nil;
+  timer->_block = _Block_copy(block);
+  if (!timer->_block || !sys_timer_start(&timer->_timer)) {
+    [timer release];
+    return nil;
+  }
+  return [timer autorelease];
+}
+#endif
+
 /**
  * @brief Deallocates the timer
  */
@@ -111,7 +152,8 @@ static void _timer_callback(sys_timer_t *timer) {
     if (_delegate == delegate) {
       return; // No change
     }
-    if (_delegate == nil && delegate != nil) {
+    if (_delegate == nil && delegate != nil &&
+        !__atomic_load_n(&_block, __ATOMIC_ACQUIRE)) {
       // Start the timer if it was not running
       if (sys_timer_start(&_timer) == false) {
         NXLog(@"Failed to start timer");
@@ -132,10 +174,7 @@ static void _timer_callback(sys_timer_t *timer) {
     if (sys_timer_valid(&_timer) == false) {
       return NO; // Timer is not valid
     }
-    if (_delegate == nil) {
-      return NO; // No delegate set
-    }
-    return YES; // Timer is valid and has a delegate
+    return _delegate != nil || __atomic_load_n(&_block, __ATOMIC_ACQUIRE) != NULL;
   }
 }
 
@@ -182,6 +221,9 @@ static void _timer_callback(sys_timer_t *timer) {
       sys_timer_finalize(&_timer);
     }
     _delegate = nil; // Clear the delegate
+    void *block = __atomic_exchange_n(&_block, NULL, __ATOMIC_ACQ_REL);
+    if (block && block != &delivering_block)
+      _Block_release(block);
   }
 }
 
@@ -197,6 +239,9 @@ static void _timer_callback(sys_timer_t *timer) {
                                             @selector(timerFired:))) {
     [delegate timerFired:self];
   }
+#ifdef __BLOCKS__
+  deliver_block(&_block, self, _repeats);
+#endif
 }
 
 @end

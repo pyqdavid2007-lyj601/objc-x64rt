@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXTimer.h
  * @brief Defines a class for controlling timers.
@@ -24,6 +25,7 @@
   BOOL _repeats; ///< Flag to indicate if the timer should be canceled on
                  ///< firing
   NXTimeInterval _interval; ///< The time interval
+  void *_block;
 }
 
 /**
@@ -39,6 +41,13 @@
  * scheduled - you must set a delegate to ensure the timer is properly managed.
  */
 + (NXTimer *)timerWithInterval:(NXTimeInterval)interval repeats:(BOOL)repeats;
+
+#ifdef __BLOCKS__
+/** Starts a timer with a copied callback. Retain the timer to keep it
+ * scheduled beyond the current autorelease pool. */
++ (NXTimer *)timerWithInterval:(NXTimeInterval)interval repeats:(BOOL)repeats
+                        block:(void (^)(NXTimer *timer))block;
+#endif
 
 /**
  * @brief Gets the current timer delegate.
