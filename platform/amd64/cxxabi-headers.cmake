@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT-0
+set(_LIBCPP_ABI_VERSION 1)
+set(_LIBCPP_ABI_NAMESPACE __1)
+set(_LIBCPP_ABI_FORCE_ITANIUM ON)
+set(_LIBCPP_HAS_MUSL_LIBC ${USE_MUSL})
+set(_LIBCPP_HAS_THREADS ON)
+set(_LIBCPP_HAS_THREAD_API_EXTERNAL ON)
+set(_LIBCPP_HAS_MONOTONIC_CLOCK ON)
+set(_LIBCPP_PSTL_BACKEND_SERIAL ON)
+set(_LIBCPP_HARDENING_MODE_DEFAULT _LIBCPP_HARDENING_MODE_NONE)
+configure_file("${LIBCXX}/include/__config_site.in" "${OUTPUT}/__config_site" @ONLY)
+configure_file("${LIBCXX}/vendor/llvm/default_assertion_handler.in" "${OUTPUT}/__assertion_handler" COPYONLY)

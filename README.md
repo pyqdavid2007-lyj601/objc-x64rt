@@ -54,6 +54,20 @@ TOOLCHAIN_PATH=/opt/homebrew RELEASE=1 CC=gcc-15 make
 
 Once you've made the libraries, use the `make tests` target to run the unit tests. There is information about test coverage in the [tests directory](src/tests/README.md).
 
+### AMD64 bare metal
+
+From this repository, build the Multiboot PC image with Clang and its matching development libraries, LLVM tools (including LLD), CMake, Ninja, Python 3 and Bash. The build downloads checksum-pinned target dependencies; `OBJC_DOWNLOAD_CACHE` can point to a directory of previously downloaded archives.
+
+```bash
+cmake -S . -B build/amd64 -G Ninja --toolchain cmake/toolchains/amd64-baremetal.cmake
+cmake --build build/amd64 --target amd64-baremetal -j 33
+ctest --test-dir build/amd64 -R amd64-boot --output-on-failure
+```
+
+`amd64-baremetal.elf` contains symbols; `amd64-baremetal.bin` is the boot image. The boot test runs it with `qemu-system-x86_64` (PC, one CPU, serial console). For libraries only, build `amd64-sdk`; the archives are in `build/amd64/lib/`.
+
+To build your own application, configure with `-DOBJC_BAREMETAL_APP=/path/to/sources`. The directory can contain `.c`, `.m`, `.mm` and `.cpp` files and defines one `main`. Objective-C uses MRC and Objective-C++ uses ARC by default; `OBJC_BAREMETAL_ARC` and `OBJC_BAREMETAL_MRC` take semicolon-separated `.m` and `.mm` filenames respectively. The default libc is musl; set `LIBC=mlibc` when configuring a fresh build directory, or pass `-DOBJC_LIBC=mlibc` (requires Meson).
+
 ### Running Tests
 
 On macOS, build and run all tests:
