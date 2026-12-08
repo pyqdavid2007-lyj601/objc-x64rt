@@ -4,27 +4,18 @@
 #include "api.h"
 #include "hash.h"
 #include "protocol.h"
+#include "registry.h"
+#include "category.h"
+#include "lifecycle.h"
 #include <objc/objc.h>
 #include <runtime-sys/sys.h>
 #include <string.h>
+#include <limits.h>
+#include <stdlib.h>
 
-#define CLASS_TABLE_SIZE 32
-objc_class_t *class_table[CLASS_TABLE_SIZE + 1];
-static Method load_methods[CLASS_TABLE_SIZE];
+static struct registry classes;
 
 ///////////////////////////////////////////////////////////////////////////////
-
-void __objc_class_init() {
-  static BOOL init = NO;
-  if (init) {
-    return; // Already initialized
-  }
-  init = YES;
-
-  for (int i = 0; i <= CLASS_TABLE_SIZE; i++) {
-    class_table[i] = NULL;
-  }
-}
 
 void __objc_class_register(objc_class_t *p) {
   if (p == NULL || p->name == NULL) {
@@ -34,53 +25,48 @@ void __objc_class_register(objc_class_t *p) {
   sys_printf("__objc_class_register %c[%s] @%p size=%ld\n",
              p->info & objc_class_flag_meta ? '+' : '-', p->name, p, p->size);
 #endif
-  for (int i = 0; i < CLASS_TABLE_SIZE; i++) {
-    if (class_table[i] == p) {
-      // Class is already registered, nothing to do
+  registry_each(entry, classes) {
+    Class cls = entry->value;
+    if (cls == p)
       return;
-    }
-    if (class_table[i] == NULL) {
-      // Found empty slot, register the class
-      class_table[i] = p;
-      load_methods[i] = __objc_find_method(p->metaclass->methods, "load");
-
-      // Register protocols for the class
-      if (p->protocols != NULL) {
-        __objc_protocol_list_register(p->protocols);
-      }
-      return;
-    }
-
-    // Check for duplicate class names
-    if (strcmp(class_table[i]->name, p->name) == 0) {
+    if (strcmp(cls->name, p->name) == 0) {
       sys_panicf("Duplicate class named: %s", p->name);
+      return;
     }
   }
-  sys_panicf("Class table is full, cannot register class: %s", p->name);
+  objc_sync_enter((id)&classes);
+  registry_append(&classes, p, __objc_find_method(p->metaclass->methods, "load"));
+  objc_sync_exit((id)&classes);
+  __objc_protocol_list_register(p->protocols);
 }
 
 /**
  * Lookup the class in the class table by name.
  * Returns the class, or Nil if not found.
  */
-objc_class_t *__objc_lookup_class(const char *name) {
+static Class lookup_named_class(const char *name, BOOL resolved_only) {
   if (name == NULL) {
     return Nil;
   }
-  for (int i = 0; i < CLASS_TABLE_SIZE; i++) {
-    if (class_table[i] == NULL || class_table[i]->name == NULL) {
-      continue; // Skip empty slots and continue searching
-    }
-    if (strcmp(class_table[i]->name, name) == 0) {
-      return class_table[i];
+  objc_sync_enter((id)&classes);
+  Class result = Nil;
+  registry_each(entry, classes) {
+    Class cls = entry->value;
+    if (strcmp(cls->name, name) == 0) {
+      if (!resolved_only || (__objc_flags(cls) & objc_class_flag_resolved)) result = cls;
+      break;
     }
   }
-  return Nil; // No class found
+  objc_sync_exit((id)&classes);
+  return result;
+}
+
+objc_class_t *__objc_lookup_class(const char *name) {
+  return lookup_named_class(name, NO);
 }
 
 Class objc_lookup_class(const char *name) {
-  Class cls = __objc_lookup_class(name);
-  return cls && (__objc_flags(cls) & objc_class_flag_resolved) ? cls : Nil;
+  return lookup_named_class(name, YES);
 }
 
 static void resolve_relative_ivars(Class cls, Class parent) {
@@ -99,8 +85,8 @@ void __objc_class_resolve_all(void) {
   BOOL progress;
   do {
     progress = NO;
-    for (int i = 0; class_table[i]; ++i) {
-      Class cls = class_table[i];
+    registry_each(entry, classes) {
+      Class cls = entry->value;
       if (__objc_flags(cls) & objc_class_flag_resolved)
         continue;
       Class parent = objc_lookup_class((const char *)cls->superclass);
@@ -114,7 +100,7 @@ void __objc_class_resolve_all(void) {
       meta->metaclass = parent ? parent->metaclass->metaclass : meta;
       __objc_index_methods(cls, cls->methods);
       __objc_index_methods(meta, meta->methods);
-      cls->info |= objc_class_flag_resolved;
+      __atomic_fetch_or(&cls->info, objc_class_flag_resolved, __ATOMIC_RELEASE);
       progress = YES;
     }
   } while (progress);
@@ -131,15 +117,15 @@ void __objc_class_load_all(void) {
   BOOL progress;
   do {
     progress = NO;
-    for (int i = 0; class_table[i]; ++i) {
-      Class cls = class_table[i];
+    registry_each(entry, classes) {
+      Class cls = entry->value;
       if (!(__objc_flags(cls) & objc_class_flag_resolved) ||
           (__objc_flags(cls) & objc_class_flag_loaded))
         continue;
       if (cls->superclass && !(__objc_flags(cls->superclass) & objc_class_flag_loaded))
         continue;
-      cls->info |= objc_class_flag_loaded;
-      __objc_call_load(cls, load_methods[i]);
+      __atomic_fetch_or(&cls->info, objc_class_flag_loaded, __ATOMIC_RELEASE);
+      __objc_call_load(cls, entry->load);
       progress = YES;
     }
   } while (progress);
@@ -182,8 +168,8 @@ const char *object_getClassName(id obj) { return obj ? obj->isa->name : NULL; }
  */
 Class object_getClass(id object) { return object ? object->isa : Nil; }
 
-void *objc_destructInstance(id object) {
-  for (Class cls = object_getClass(object); cls; cls = cls->superclass) {
+void __objc_destruct_from(id object, Class cls) {
+  for (; cls; cls = cls->superclass) {
     // Each .cxx_destruct cleans only the ivars declared by its own class.
     Method method = __objc_hash_lookup(cls, ".cxx_destruct");
     if (method) {
@@ -191,6 +177,11 @@ void *objc_destructInstance(id object) {
       destroy(object, method_getName(method));
     }
   }
+}
+
+void *objc_destructInstance(id object) {
+  __objc_destruct_from(object, object_getClass(object));
+  objc_removeAssociatedObjects(object);
   return object;
 }
 
@@ -245,3 +236,117 @@ Class object_getSuperclass(id obj) { return obj ? obj->isa->superclass : Nil; }
  * Returns the superclass of a class, or Nil if it is a root class
  */
 Class class_getSuperclass(Class cls) { return cls ? cls->superclass : Nil; }
+
+Class *objc_copyClassList(unsigned *count) {
+  objc_sync_enter((id)&classes);
+  unsigned n = 0;
+  registry_each(entry, classes) ++n;
+  Class *result = sys_malloc(((size_t)n + 1) * sizeof(Class));
+  unsigned i = 0;
+  if (result) {
+    registry_each(entry, classes) {
+      if (__objc_flags((Class)entry->value) & objc_class_flag_resolved) result[i++] = entry->value;
+    }
+    result[i] = Nil;
+  }
+  objc_sync_exit((id)&classes);
+  if (count) *count = i;
+  return result;
+}
+
+Class objc_allocateClassPair(Class parent, const char *name, size_t extra) {
+  if (!name || !*name || __objc_lookup_class(name) ||
+      (parent && !(__objc_flags(parent) & objc_class_flag_resolved)) ||
+      extra > SIZE_MAX - sizeof(struct objc_class)) return Nil;
+  Class cls = sys_malloc(sizeof(*cls) + extra);
+  Class meta = sys_malloc(sizeof(*meta) + extra);
+  if (!cls || !meta) { sys_free(cls); sys_free(meta); return Nil; }
+  memset(cls, 0, sizeof(*cls) + extra);
+  memset(meta, 0, sizeof(*meta) + extra);
+  cls->name = meta->name = sel_getName(sel_registerName(name));
+  cls->superclass = parent;
+  cls->metaclass = meta;
+  cls->size = parent ? parent->size : (long)sizeof(struct objc_object);
+  cls->info = objc_class_flag_dynamic;
+  cls->abi_version = meta->abi_version = 1;
+  meta->info = objc_class_flag_meta | objc_class_flag_dynamic;
+  meta->metaclass = parent ? parent->metaclass->metaclass : meta;
+  meta->superclass = parent ? parent->metaclass : Nil;
+  meta->size = sizeof(*meta);
+  return cls;
+}
+
+BOOL class_addIvar(Class cls, const char *name, size_t size, uint8_t log_alignment, const char *types) {
+  if (!cls || !name || !types || !size || log_alignment >= sizeof(size_t) * CHAR_BIT ||
+      !(__objc_flags(cls) & objc_class_flag_dynamic) ||
+      (__objc_flags(cls) & (objc_class_flag_resolved | objc_class_flag_meta)) ||
+      class_getInstanceVariable(cls, name)) return NO;
+  size_t alignment = (size_t)1 << log_alignment;
+  size_t offset = ((size_t)cls->size + alignment - 1) & ~(alignment - 1);
+  if (offset > INT_MAX || size > INT_MAX - offset) return NO;
+  int n = cls->ivars ? cls->ivars->count : 0;
+  size_t bytes = offsetof(struct objc_ivar_list, ivars) + (size_t)n * sizeof(struct objc_ivar);
+  struct objc_ivar_list *list = sys_malloc(bytes + sizeof(struct objc_ivar));
+  if (!list) return NO;
+  if (n) memcpy(list, cls->ivars, bytes);
+  list->ivars[n] = (struct objc_ivar){sel_getName(sel_registerName(name)),
+                                      sel_getName(sel_registerName(types)), (int)offset};
+  list->count = n + 1;
+  sys_free(cls->ivars);
+  cls->ivars = list;
+  cls->size = (long)(offset + size);
+  if (alignment > (uintptr_t)cls->extra_data) cls->extra_data = (void *)alignment;
+  return YES;
+}
+
+void objc_registerClassPair(Class cls) {
+  if (!cls || !(__objc_flags(cls) & objc_class_flag_dynamic)) return;
+  objc_sync_enter((id)&__objc_exec_class);
+  if (!__objc_lookup_class(cls->name)) {
+    cls->info |= objc_class_flag_resolved | objc_class_flag_loaded;
+    cls->metaclass->info |= objc_class_flag_resolved;
+    __objc_class_register(cls);
+    __objc_category_attach();
+    __objc_category_load();
+  }
+  objc_sync_exit((id)&__objc_exec_class);
+}
+
+void objc_disposeClassPair(Class cls) {
+  if (!cls || !(__objc_flags(cls) & objc_class_flag_dynamic) ||
+      (__objc_flags(cls) & objc_class_flag_meta)) return;
+  objc_sync_enter((id)&__objc_exec_class);
+  registry_each(entry, classes) {
+    if (((Class)entry->value)->superclass == cls) {
+      objc_sync_exit((id)&__objc_exec_class);
+      return;
+    }
+  }
+  objc_sync_enter((id)&classes);
+  struct registration *previous = NULL;
+  registry_each(entry, classes) {
+    if (entry->value == cls) {
+      if (previous) previous->next = entry->next;
+      else classes.first = entry->next;
+      if (classes.last == entry) classes.last = previous;
+      sys_free(entry);
+      break;
+    }
+    previous = entry;
+  }
+  objc_sync_exit((id)&classes);
+  __objc_forget_methods(cls);
+  __objc_category_detach(cls);
+  __objc_forget_methods(cls->metaclass);
+  while (cls->protocols) {
+    struct objc_protocol_list *node = cls->protocols;
+    cls->protocols = node->next;
+    sys_free(node);
+  }
+  objc_removeAssociatedObjects((id)cls);
+  objc_removeAssociatedObjects((id)cls->metaclass);
+  sys_free(cls->ivars);
+  sys_free(cls->metaclass);
+  sys_free(cls);
+  objc_sync_exit((id)&__objc_exec_class);
+}

@@ -37,6 +37,7 @@ target_include_directories(${NAME} PRIVATE
 )
 target_link_libraries(${NAME} PUBLIC
     objc-gcc
+    CoreFoundation
 )
 
 set(OBJC_SUBSCRIPT_PLUGIN "" CACHE FILEPATH "Host Clang plugin for GCC-runtime object subscripting")
@@ -44,16 +45,17 @@ if(OBJC_SUBSCRIPT_PLUGIN AND RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID M
     add_library(FoundationSubscripts INTERFACE)
     target_link_libraries(FoundationSubscripts INTERFACE Foundation)
     target_compile_options(FoundationSubscripts INTERFACE
-        "$<$<COMPILE_LANGUAGE:OBJC>:-fplugin=${OBJC_SUBSCRIPT_PLUGIN}>")
+        "$<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fplugin=${OBJC_SUBSCRIPT_PLUGIN}>")
 endif()
 
 if(RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
    AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF"
-   AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$")
+    AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$")
+    set_source_files_properties(NXArray.m NXMap.m PROPERTIES COMPILE_OPTIONS "-fexceptions")
     add_library(FoundationWeakLocals INTERFACE)
     target_link_libraries(FoundationWeakLocals INTERFACE Foundation)
     target_compile_options(FoundationWeakLocals INTERFACE
-        "$<$<COMPILE_LANGUAGE:OBJC>:-Xclang=-fobjc-runtime-has-weak;-Xclang=-fobjc-weak>")
+        "$<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-Xclang=-fobjc-runtime-has-weak;-Xclang=-fobjc-weak>")
     # Clang emits weak imports, which alone do not extract a static archive member.
     target_link_options(FoundationWeakLocals INTERFACE "LINKER:-u,objc_initWeak")
 
@@ -66,10 +68,10 @@ if(RUNTIME STREQUAL "gcc" AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang"
             ${CMAKE_CURRENT_LIST_DIR}/../../include)
     endforeach()
     target_compile_options(FoundationARC INTERFACE
-        "$<$<COMPILE_LANGUAGE:OBJC>:-fobjc-runtime=objfw;-fobjc-arc;-fconstant-string-class=NXConstantString>")
+        "$<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fobjc-runtime=objfw;-fobjc-arc;-fconstant-string-class=NXConstantString>")
     target_link_options(FoundationARC INTERFACE "LINKER:-u,__objc_class_name_NXConstantString")
 
     target_compile_options(FoundationExceptions INTERFACE
-        "$<$<COMPILE_LANGUAGE:OBJC>:-fexceptions;-fobjc-exceptions;-fobjc-arc-exceptions>")
+        "$<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fexceptions;-fobjc-exceptions;-fobjc-arc-exceptions>")
 endif()
 

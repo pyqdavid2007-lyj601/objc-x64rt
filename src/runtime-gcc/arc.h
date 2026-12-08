@@ -4,3 +4,5 @@
 
 id objc_retain(id object);
 void objc_release(id object);
+id objc_autorelease(id object);
+id objc_retainAutorelease(id object);

@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT-0
 // Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
+#include "owned.h"
 #include <runtime-sys/sys.h>
 #include <string.h>
+#include <CoreFoundation/CFValue.h>
 
 #define DEFAULT_MAP_CAPACITY 32
+
+static BOOL valid_key(id key) {
+  return [key conformsTo:@protocol(NXConstantStringProtocol)] || [key conformsTo:@protocol(NXHashing)];
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 // FORWARD DECLARATIONS
@@ -24,6 +30,10 @@ static bool _nxmap_keyequals(void *keyptr, void *other_keyptr) {
     return true; // Same object
   }
 
+  BOOL text1 = [(id)key1 conformsTo:@protocol(NXConstantStringProtocol)];
+  BOOL text2 = [(id)key2 conformsTo:@protocol(NXConstantStringProtocol)];
+  if (text1 != text2) return false;
+  if (!text1) return [(id)key1 isEqual:key2];
   const char *str1 = [key1 cStr];
   const char *str2 = [key2 cStr];
 
@@ -35,19 +45,20 @@ static bool _nxmap_keyequals(void *keyptr, void *other_keyptr) {
     return false;
   }
 
-  return strcmp(str1, str2) == 0;
+  return CFStringEqual((CFStringView){str1, [key1 length]}, (CFStringView){str2, [key2 length]});
 }
 
 /**
  * @brief Hash function for NXMap - uses the C string content
  */
-static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
+static uintptr_t _nxmap_hash(id key) {
+  if (![key conformsTo:@protocol(NXConstantStringProtocol)]) return [(id<NXHashing>)key hash];
   const char *str = [key cStr];
   // Handle NULL string case
   if (str == NULL) {
     return 0; // Default hash for NULL strings
   }
-  return sys_hash_djb2(str);
+  return CFStringHash((CFStringView){str, [key length]});
 }
 
 @implementation NXMap
@@ -128,15 +139,14 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
 
 + (NXMap *)dictionaryWithObjects:(const id *)objects forKeys:(const id *)keys
                           count:(size_t)count {
-  NXMap *map = [[self alloc] initWithCapacity:count];
+  NX_OWNED id map = [[self alloc] initWithCapacity:count];
   for (size_t i = 0; i < count; ++i) {
-    if (!objects[i] || ![keys[i] conformsTo:@protocol(NXConstantStringProtocol)] ||
+    if (!objects[i] || !valid_key(keys[i]) ||
         ![map setObject:objects[i] forKey:keys[i]]) {
-      [map release];
       return nil;
     }
   }
-  return [map autorelease];
+  return [nx_take_local(&map) autorelease];
 }
 
 /**
@@ -163,7 +173,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
       va_end(args);
       return nil;
     }
-    if ([keyArg conformsTo:@protocol(NXConstantStringProtocol)] == NO) {
+    if (!valid_key(keyArg)) {
       // Key doesn't conform to required protocol
       va_end(args);
       return nil;
@@ -175,7 +185,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   va_end(args);
 
   // Create the new map with capacity for the pairs
-  NXMap *map = [[NXMap alloc] initWithCapacity:pairCount];
+  NX_OWNED id map = [[NXMap alloc] initWithCapacity:pairCount];
   if (map == nil) {
     return nil;
   }
@@ -186,17 +196,15 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   size_t i;
   for (i = 0; i < pairCount; i++) {
     // Get the key for this object
-    id<NXConstantStringProtocol, RetainProtocol> key = va_arg(args, id);
+    id key = va_arg(args, id);
     if (key == nil) {
       // This shouldn't happen if first pass was correct, but safety check
       va_end(args);
-      [map release];
       return nil;
     }
 
     if ([map setObject:currentObject forKey:key] == NO) {
       va_end(args);
-      [map release]; // Release on failure
       return nil;
     }
 
@@ -205,7 +213,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   }
   va_end(args);
 
-  return [map autorelease];
+  return [nx_take_local(&map) autorelease];
 }
 
 /**
@@ -230,7 +238,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   }
 
   // Create the new map with the required capacity
-  NXMap *map = [[NXMap alloc] initWithCapacity:objectCount];
+  NX_OWNED id map = [[NXMap alloc] initWithCapacity:objectCount];
   if (map == nil) {
     return nil;
   }
@@ -243,20 +251,18 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
 
     // Validate object and key
     if (object == nil || key == nil ||
-        [key conformsTo:@protocol(NXConstantStringProtocol)] == NO ||
+        !valid_key(key) ||
         [key conformsTo:@protocol(RetainProtocol)] == NO) {
-      [map release];
       return nil;
     }
 
     // Set the object for the key
     if ([map setObject:object forKey:key] == NO) {
-      [map release];
       return nil;
     }
   }
 
-  return [map autorelease];
+  return [nx_take_local(&map) autorelease];
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -403,7 +409,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
 }
 
 - (BOOL)setObject:(id)anObject
-           forKey:(id<NXConstantStringProtocol, RetainProtocol>)key {
+           forKey:(id)key {
   objc_assert(anObject);
   objc_assert(key);
 
@@ -427,37 +433,29 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
 
   // Use the generic hashtable functions with the key object as the key
   uintptr_t hash = _nxmap_hash(key);
-  bool samekey = false;
-  sys_hashtable_entry_t *entry =
-      sys_hashtable_put(_data, hash, (void *)key, &samekey);
-  if (entry == NULL) {
-    return NO; // Failed to set object
-  }
-
-  // Handle existing vs new keys
-  if (samekey) {
-    // Existing key - check if value is different
-    if (entry->value != (uintptr_t)anObject) {
-      // Different value - release old, retain new
-      id old = (id)entry->value;
-      entry->value = (uintptr_t)[anObject retain];
-      ++_mutations;
-      [old release];
-    }
-    // Same key, same value - no changes needed
-  } else {
-    // New key - retain both key and value, set entry, increment count
-    [key retain];
-    [anObject retain];
-    entry->value = (uintptr_t)anObject;
-    _count++;
+  sys_hashtable_entry_t *entry = sys_hashtable_get_key(_data, hash, key);
+  if (entry && entry->value == (uintptr_t)anObject) return YES;
+  NX_OWNED id value = [anObject retain];
+  if (!value) return NO;
+  if (entry) {
+    id old = (id)entry->value;
+    entry->value = (uintptr_t)nx_take_local(&value);
     ++_mutations;
+    [old release];
+    return YES;
   }
-
+  NX_OWNED id ownedKey = [key retain];
+  if (!ownedKey) return NO;
+  entry = sys_hashtable_put(_data, hash, ownedKey, NULL);
+  if (!entry) return NO;
+  entry->keyptr = nx_take_local(&ownedKey);
+  entry->value = (uintptr_t)nx_take_local(&value);
+  ++_count;
+  ++_mutations;
   return YES;
 }
 
-- (id)objectForKey:(id<NXConstantStringProtocol, RetainProtocol>)key {
+- (id)objectForKey:(id)key {
   objc_assert(key);
 
   // Check if map is in valid state
@@ -477,7 +475,7 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
   return (id)entry->value;
 }
 
-- (BOOL)removeObjectForKey:(id<NXConstantStringProtocol, RetainProtocol>)key {
+- (BOOL)removeObjectForKey:(id)key {
   objc_assert(key);
 
   // Check if map is in valid state
@@ -647,7 +645,8 @@ static uintptr_t _nxmap_hash(id<NXConstantStringProtocol> key) {
     firstElement = NO;
 
     // Add key-value pair: "key": value
-    NXString *keyJSON = [NXMap _json_for_object:key];
+    NXString *keyJSON = [key conformsTo:@protocol(NXConstantStringProtocol)]
+                            ? [NXMap _json_for_object:key] : [[key description] JSONString];
     NXString *valueJSON = [NXMap _json_for_object:value];
     if (keyJSON == nil || valueJSON == nil) {
       return nil; // JSON conversion failed

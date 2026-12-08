@@ -4,6 +4,10 @@
 #include <string.h>
 #include <unwind.h>
 
+#ifdef OBJCXX_NATIVE_EXCEPTIONS
+extern bool objcxx_exception_object(uint64_t cls, struct _Unwind_Exception *unwind, id *object);
+extern void objcxx_enter_gnu_catch(struct _Unwind_Exception *unwind, id object);
+#else
 #define OBJC_EXCEPTION_CLASS UINT64_C(0x4e584f424a430000) /* NXOBJC */
 
 struct exception {
@@ -30,6 +34,7 @@ void objc_exception_throw(id object) {
   _Unwind_DeleteException(&exception->unwind);
   sys_panicf("Uncaught Objective-C exception (unwind status %d)", (int)reason);
 }
+#endif
 
 /* Clang's ELF call-site table uses ULEB128; action records use SLEB128. */
 static uintptr_t read_leb(const uint8_t **cursor, bool is_signed) {
@@ -68,17 +73,17 @@ static const char *catch_name(const uint8_t *types, uint8_t encoding, intptr_t i
 }
 
 static intptr_t match_actions(const uint8_t *record, const uint8_t *types, uint8_t encoding,
-                              struct exception *exception, bool *cleanup) {
+                              const id *object, bool *cleanup) {
   while (record) {
     intptr_t index = (intptr_t)read_leb(&record, true);
     const uint8_t *next_base = record;
     intptr_t next = (intptr_t)read_leb(&record, true);
     if (!index)
       *cleanup = true;
-    if (index > 0 && exception) {
+    if (index > 0 && object) {
       const char *name = catch_name(types, encoding, index);
       if (!name || strcmp(name, "@id") == 0 ||
-          object_isKindOfClass(exception->object, objc_lookupClass(name)))
+          object_isKindOfClass(*object, objc_lookupClass(name)))
         return index;
     }
     record = next ? next_base + next : NULL;
@@ -123,11 +128,17 @@ _Unwind_Reason_Code __gnu_objc_personality_v0(int version, _Unwind_Action action
       break;
 
     bool cleanup = !action;
-    struct exception *exception = NULL;
-    if (exception_class == OBJC_EXCEPTION_CLASS && !(actions & _UA_FORCE_UNWIND))
-      exception = (struct exception *)unwind;
+    id object = nil;
+#ifdef OBJCXX_NATIVE_EXCEPTIONS
+    bool is_objc = objcxx_exception_object(exception_class, unwind, &object);
+#else
+    bool is_objc = exception_class == OBJC_EXCEPTION_CLASS;
+    if (is_objc)
+      object = ((struct exception *)unwind)->object;
+#endif
     intptr_t selector = match_actions(action ? end + action - 1 : NULL,
-                                      types, encoding, exception, &cleanup);
+                                      types, encoding, is_objc && !(actions & _UA_FORCE_UNWIND)
+                                                           ? &object : NULL, &cleanup);
     if (actions & _UA_SEARCH_PHASE)
       return selector ? _URC_HANDLER_FOUND : _URC_CONTINUE_UNWIND;
     uintptr_t argument = (uintptr_t)unwind;
@@ -135,8 +146,12 @@ _Unwind_Reason_Code __gnu_objc_personality_v0(int version, _Unwind_Action action
       if (!selector)
         return _URC_FATAL_PHASE2_ERROR;
       /* GNU catches receive the object directly; cleanup pads resume the unwinder. */
-      argument = (uintptr_t)exception->object;
+      argument = (uintptr_t)object;
+#ifdef OBJCXX_NATIVE_EXCEPTIONS
+      objcxx_enter_gnu_catch(unwind, object);
+#else
       _Unwind_DeleteException(unwind);
+#endif
     } else if (!cleanup) {
       break;
     }

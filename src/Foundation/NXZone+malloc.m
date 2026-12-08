@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 
@@ -30,4 +31,8 @@ void objc_free(void *ptr) {
   NXLog(@"objc_free: @%p", ptr);
 #endif
   [[NXZone defaultZone] free:ptr];
+}
+
+void *objc_malloc_aligned(size_t size, size_t alignment) {
+  return [(NXZone *)[NXZone defaultZone] allocWithSize:size alignment:alignment];
 }

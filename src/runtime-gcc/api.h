@@ -78,6 +78,7 @@ enum objc_class_flags {
   objc_class_flag_initializing = 0x10000,
   objc_class_flag_loaded = 0x20000,
   objc_class_flag_relative_ivars = 0x40000,
+  objc_class_flag_dynamic = 0x80000,
 };
 
 static inline unsigned long __objc_flags(Class cls) {

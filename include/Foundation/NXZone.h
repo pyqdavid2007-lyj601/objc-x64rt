@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXZone.h
  * @brief Defines the NXZone class for memory management.
@@ -59,6 +60,7 @@
  * @return A pointer to the allocated memory, or NULL if the allocation fails.
  */
 - (void *)allocWithSize:(size_t)size;
+- (void *)allocWithSize:(size_t)size alignment:(size_t)alignment;
 
 /**
  * @brief Frees a block of memory that was allocated from the zone.

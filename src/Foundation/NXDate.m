@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 
@@ -30,15 +31,7 @@
 - (id)initWithTimeIntervalSinceNow:(NXTimeInterval)interval {
   self = [self init];
   if (self) {
-    int64_t s = interval / Second;
-    int64_t ns = interval % Second;
-    _date.seconds += s;
-    _date.nanoseconds += ns;
-    if (_date.nanoseconds >= 1000000000) {
-      int64_t overflow = _date.nanoseconds / 1000000000;
-      _date.seconds += overflow;
-      _date.nanoseconds -= overflow * 1000000000;
-    }
+    [self addTimeInterval:interval];
   }
   return self;
 }
@@ -279,10 +272,9 @@
     int64_t overflow = _date.nanoseconds / Second;
     _date.seconds += overflow;
     _date.nanoseconds -= overflow * Second;
-  } else if (_date.nanoseconds < ns) { // Detect underflow
-    int64_t underflow = (ns - _date.nanoseconds + (Second - 1)) / Second;
-    _date.seconds -= underflow;
-    _date.nanoseconds += underflow * Second;
+  } else if (_date.nanoseconds < 0) {
+    --_date.seconds;
+    _date.nanoseconds += Second;
   }
 
   // Mark components as uncached

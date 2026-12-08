@@ -45,3 +45,19 @@ const char *sel_getName(SEL sel) { return sel ? sel->sel_id : NULL; }
 BOOL sel_isEqual(SEL a, SEL b) {
   return a == b || (a && b && a->sel_id == b->sel_id);
 }
+
+#if defined(__x86_64__) && defined(__ELF__)
+bool __objc_is_selector_argument(const void *argument) {
+  const void *word;
+  memcpy(&word, argument, sizeof(word));
+  objc_sync_enter((id)&selector_lock);
+  bool mapped = false;
+  for (size_t i = 0; i < 128 && !mapped; ++i) {
+    for (struct interned_selector *entry = buckets[i]; entry; entry = entry->next) {
+      if (word == entry->name) { mapped = true; break; }
+    }
+  }
+  objc_sync_exit((id)&selector_lock);
+  return mapped;
+}
+#endif

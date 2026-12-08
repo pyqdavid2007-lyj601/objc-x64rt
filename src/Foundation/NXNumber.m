@@ -10,6 +10,32 @@
 #include "NXNumberZero.h"
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
+#include <stdio.h>
+#include <string.h>
+
+@interface NXNumberDouble : NXNumber {
+@public
+  double value;
+}
+@end
+
+@implementation NXNumberDouble
+- (CFNumber)CFNumberValue { return (CFNumber){CFNumberFloating, {.real = value}}; }
+- (BOOL)boolValue { return value != 0; }
+- (int64_t)int64Value { objc_assert(value >= -0x1p63 && value < 0x1p63); return (int64_t)value; }
+- (uint64_t)unsignedInt64Value { objc_assert(value >= 0 && value < 0x1p64); return (uint64_t)value; }
+- (int32_t)int32Value { return (int32_t)[self int64Value]; }
+- (int16_t)int16Value { return (int16_t)[self int64Value]; }
+- (uint32_t)unsignedInt32Value { return (uint32_t)[self unsignedInt64Value]; }
+- (uint16_t)unsignedInt16Value { return (uint16_t)[self unsignedInt64Value]; }
+- (NXString *)description {
+  char buffer[32];
+  snprintf(buffer, sizeof(buffer), "%.17g", value);
+  return [NXString stringWithUTF8String:buffer];
+}
+- (NXString *)JSONString { return __builtin_isfinite(value) ? [self description] : [NXString stringWithCString:"null"]; }
+- (size_t)JSONBytes { return 32; }
+@end
 
 ///////////////////////////////////////////////////////////////////////////////
 // PUBLIC METHODS
@@ -28,6 +54,28 @@ uint32_t NXRandUnsignedInt32() { return sys_random_uint32(); }
 // NXNumber
 
 @implementation NXNumber
+
++ (NXNumber *)numberWithDouble:(double)value {
+  NXNumberDouble *number = [[NXNumberDouble alloc] init];
+  if (number) number->value = value;
+  return [number autorelease];
+}
++ (NXNumber *)numberWithFloat:(float)value { return [self numberWithDouble:value]; }
+- (CFNumber)CFNumberValue { return (CFNumber){CFNumberSigned, {.integer = [self int64Value]}}; }
+- (double)doubleValue { return CFNumberGetDouble([self CFNumberValue]); }
+- (float)floatValue { return (float)[self doubleValue]; }
+- (id)copy { return [self retain]; }
+- (uintptr_t)hash {
+  double value = [self doubleValue];
+  uint64_t bits;
+  if (value == 0) return 0;
+  memcpy(&bits, &value, sizeof(bits));
+  return (uintptr_t)(bits ^ (bits >> 32));
+}
+- (BOOL)isEqual:(id)object {
+  return self == object || (object_isKindOfClass(object, [NXNumber class]) &&
+                            CFNumberEqual([self CFNumberValue], [(NXNumber *)object CFNumberValue]));
+}
 
 + (NXNumber *)numberWithChar:(signed char)value { return [self numberWithInt16:value]; }
 + (NXNumber *)numberWithUnsignedChar:(unsigned char)value { return [self numberWithUnsignedInt16:value]; }

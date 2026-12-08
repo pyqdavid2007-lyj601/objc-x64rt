@@ -9,3 +9,10 @@ static inline BOOL is_block(id object) {
   return isa == _NSConcreteGlobalBlock || isa == _NSConcreteStackBlock ||
          isa == _NSConcreteMallocBlock;
 }
+
+#ifdef __OBJC__
+#include <objc/objc.h>
+#include <Foundation/Retain+Protocol.h>
+@interface NXRuntimeBlock : Object <RetainProtocol>
+@end
+#endif

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXNumberUnsignedInt16.h"
 #include <Foundation/Foundation.h>
 
@@ -92,36 +93,6 @@
 - (size_t)JSONBytes {
   // Format: "65535"
   return 5;
-}
-
-/**
- * @brief Check for equality with another NXNumber instance.
- */
-- (BOOL)isEqual:(id)object {
-  if (self == object) {
-    return YES;
-  }
-
-  // Check if it's another NXNumberUnsignedInt16
-  if ([object isKindOfClass:[NXNumberUnsignedInt16 class]]) {
-    NXNumberUnsignedInt16 *other = (NXNumberUnsignedInt16 *)object;
-    return _value == other->_value;
-  }
-
-  // Check if it's any other NXNumber subclass
-  if ([object isKindOfClass:[NXNumber class]]) {
-    NXNumber *other = (NXNumber *)object;
-
-    // Since this is unsigned, we can safely compare with unsigned values
-    // Check if the other object represents a negative signed integer
-    if ([other int64Value] < 0) {
-      return NO;
-    }
-    uint64_t otherUint64 = [other unsignedInt64Value];
-    return (uint64_t)_value == otherUint64;
-  }
-
-  return NO;
 }
 
 @end

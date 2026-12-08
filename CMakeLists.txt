@@ -83,6 +83,21 @@ string(TOLOWER ${CMAKE_SYSTEM_NAME} SYSTEM_NAME_LOWER)
 string(TOUPPER ${CMAKE_SYSTEM_NAME} SYSTEM_NAME_UPPER)
 string(TOLOWER ${CMAKE_SYSTEM_PROCESSOR} PROCESSOR_NAME_LOWER)
 
+if(RUNTIME STREQUAL "gcc" AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF"
+   AND PROCESSOR_NAME_LOWER MATCHES "^(x86_64|x86-64|amd64)$"
+   AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 18
+   AND CMAKE_OBJC_COMPILER_ID STREQUAL "Clang")
+    enable_language(OBJCXX)
+    foreach(lang CXX OBJCXX)
+        set(CMAKE_${lang}_STANDARD 26)
+        set(CMAKE_${lang}_STANDARD_REQUIRED ON)
+        set(CMAKE_${lang}_EXTENSIONS OFF)
+        if(NOT DEFINED CMAKE_${lang}26_STANDARD_COMPILE_OPTION)
+            set(CMAKE_${lang}26_STANDARD_COMPILE_OPTION "-std=c++2c")
+        endif()
+    endforeach()
+endif()
+
 # Compile options
 add_compile_options(
     "-Wall"
@@ -99,7 +114,8 @@ add_compile_options(
     # Use appropriate runtime flags based on compiler
     $<$<AND:$<COMPILE_LANGUAGE:OBJC>,$<C_COMPILER_ID:Clang>>:-fobjc-runtime=gcc>
     $<$<AND:$<COMPILE_LANGUAGE:OBJC>,$<C_COMPILER_ID:GNU>>:-fgnu-runtime>
-    $<$<COMPILE_LANGUAGE:OBJC>:-fobjc-exceptions>
+    $<$<COMPILE_LANG_AND_ID:OBJCXX,Clang>:-fobjc-runtime=gcc>
+    $<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fobjc-exceptions>
 )
 
 # Runtime Libraries
@@ -113,7 +129,9 @@ add_subdirectory("src/runtime-fs/${SYSTEM_NAME_LOWER}")
 add_subdirectory("src/drivers")
 
 # Objective-C
+add_subdirectory("src/CoreFoundation")
 add_subdirectory("src/Foundation")
+add_subdirectory("src/OCFoundation")
 add_subdirectory("src/Application")
 add_subdirectory("src/Network")
 

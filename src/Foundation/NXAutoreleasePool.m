@@ -131,29 +131,17 @@ void objc_autoreleasePoolPop(void *pool) {
   [(NXAutoreleasePool *)pool release];
 }
 
-id objc_autorelease(id object) {
-  if (!is_block(object))
-    return [object autorelease];
-  if (object_getClass(object) == (Class)_NSConcreteMallocBlock) {
+@implementation NXRuntimeBlock (Autorelease)
+- (id)autorelease {
+  if (object_getClass(self) == (Class)_NSConcreteMallocBlock) {
     NXAutoreleasePool *pool = [NXAutoreleasePool currentPool];
     if (!pool)
       sys_panicf("Cannot autorelease Block without an active autorelease pool");
-    [pool addObject:object];
+    [pool addObject:self];
   }
-  return object;
+  return self;
 }
-
-id objc_autoreleaseReturnValue(id object) {
-  return objc_autorelease(object);
-}
-
-id objc_retainAutorelease(id object) {
-  return objc_autorelease(objc_retain(object));
-}
-
-id objc_retainAutoreleaseReturnValue(id object) {
-  return objc_retainAutorelease(object);
-}
+@end
 
 // GNU codegen sends -drain to close a lexical scope. Explicit NX pools can
 // also be drained without closing them (e.g. by the application event loop).

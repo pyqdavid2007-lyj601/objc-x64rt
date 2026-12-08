@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT-0
 // Modified by objc-x64rt.
 #include <objc/objc.h>
+#include "lifecycle.h"
+
+static void free_object(void *context OBJC_UNUSED, id object) { objc_free(object); }
 
 @implementation Object
 
@@ -13,10 +16,13 @@
 + (id)autorelease { return self; }
 
 + (id)alloc {
-  id obj = (id)objc_malloc(class_getInstanceSize(self));
+  size_t alignment = __objc_instance_alignment(self);
+  size_t size = class_getInstanceSize(self);
+  id obj = alignment > _Alignof(max_align_t) ? objc_malloc_aligned(size, alignment) : objc_malloc(size);
   if (obj) {
     sys_memset(obj, 0, class_getInstanceSize(self));
     object_setClass(obj, self);
+    return __objc_construct_instance(obj, NULL, free_object);
   }
   return obj;
 }

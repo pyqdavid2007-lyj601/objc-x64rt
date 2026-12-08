@@ -41,6 +41,10 @@
 
 @end
 
+@interface NXConstantString (UTF8Boxing)
++ (id)stringWithUTF8String:(const char *)text;
+@end
+
 #ifdef __clang__
 /**
  * @brief Provides a compatibility alias for `NSString`.

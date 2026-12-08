@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXString+unicode.h"
 #include <Foundation/Foundation.h>
 
@@ -25,20 +26,21 @@
   if (!self) {
     return nil;
   }
-  if (capacity == 0) {
-    return self; // No need to allocate if capacity is zero
-  }
-
-  // Allocate memory for the data
-  _data = sys_malloc(capacity);
-  if (_data == NULL) {
+  if (![self _setCapacity:capacity]) {
     [self release];
     return nil;
-  } else {
-    _cap = capacity;
   }
+  return self;
+}
 
-  // Return self
+- (id)initTakingData:(CFData *)source {
+  self = [super init];
+  if (self) {
+    CFData buffer = CFDataTake(source);
+    _data = buffer.bytes;
+    _size = buffer.length;
+    _cap = buffer.capacity;
+  }
   return self;
 }
 
@@ -48,28 +50,8 @@
 - (id)initWithString:(id<NXConstantStringProtocol>)aString {
   objc_assert(aString);
 
-  // Check length of the string
   size_t length = [aString length];
-  if (length == 0) {
-    return [self init]; // No need to copy if string is empty
-  }
-
-  // Allocate memory for the data
-  self = [self initWithCapacity:length]; // Only for the string content, no null
-                                         // terminator
-  if (!self) {
-    return nil;
-  } else {
-    _size = length;
-  }
-
-  // Copy the string data into the NXData instance, excluding
-  // null termination
-  objc_assert(_data);
-  sys_memcpy(_data, [aString cStr], length);
-
-  // Return self
-  return self;
+  return length ? [self initWithBytes:[aString cStr] size:length] : [self init];
 }
 
 /**
@@ -83,19 +65,11 @@
     return [self init]; // Handle NULL/empty input gracefully
   }
 
-  // Set the capacity
   self = [self initWithCapacity:size];
-  if (!self) {
+  if (self && ![self appendBytes:bytes size:size]) {
+    [self release];
     return nil;
-  } else {
-    _size = size;
   }
-
-  // Copy the bytes into the NXData instance
-  objc_assert(_data);
-  sys_memcpy(_data, bytes, size);
-
-  // Return self
   return self;
 }
 
@@ -103,7 +77,8 @@
  * @brief Deallocates the NXData instance and frees allocated memory.
  */
 - (void)dealloc {
-  sys_free(_data);
+  CFData buffer = {_data, _size, _cap};
+  CFDataDestroy(&buffer);
   [super dealloc];
 }
 
@@ -139,41 +114,11 @@
 // PRIVATE METHODS
 
 - (BOOL)_setCapacity:(size_t)capacity {
-  // Check if the new capacity is less than the current size
-  if (capacity < _size) {
-    return NO; // Cannot shrink below current size
-  } else if (capacity == 0 && _size > 0) {
-    return NO; // Cannot set zero capacity with existing data
-  } else if (capacity == _cap) {
-    return YES; // No change needed
-  }
-
-  // If capacity is zero, we don't need to allocate anything
-  if (capacity == 0) {
-    sys_free(_data); // Free existing data if any
-    _data = NULL;
-    _cap = 0;
-    _size = 0;  // Reset size to zero
-    return YES; // Successfully set capacity to zero
-  }
-
-  // Allocate new memory for the data
-  void *data = sys_malloc(capacity);
-  if (data == NULL) {
-    return NO; // Memory allocation failed
-  }
-
-  // Copy existing data to the new buffer, if any
-  if (_data != NULL) {
-    sys_memcpy(data, _data, _size);
-    sys_free(_data); // Free old data buffer
-  }
-
-  // Update the instance variables
-  _data = data;
-  _cap = capacity;
-
-  // Successfully set new capacity
+  CFData buffer = {_data, _size, _cap};
+  if (!CFDataSetCapacity(&buffer, capacity))
+    return NO;
+  _data = buffer.bytes;
+  _cap = buffer.capacity;
   return YES;
 }
 
@@ -396,22 +341,7 @@
     return YES; // Nothing to append, return success
   }
 
-  // Increase the capacity if needed
-  if (_size + length > _cap) {
-    if ([self _setCapacity:_cap + length] == NO) {
-      return NO; // Failed to set new capacity
-    }
-  }
-
-  // Copy the bytes to the end of the existing data
-  const void *bytes = [aString cStr];
-  objc_assert(bytes);
-  objc_assert(_data);
-  sys_memcpy(_data + _size, bytes, length);
-  _size += length;
-
-  // Return success
-  return YES;
+  return [self appendBytes:[aString cStr] size:length];
 }
 
 /**
@@ -419,23 +349,12 @@
  */
 - (BOOL)appendBytes:(const void *)bytes size:(size_t)size {
   objc_assert(bytes);
-  if (size == 0) {
-    return YES; // Nothing to append, return success
-  }
-
-  // Increase the capacity if needed
-  if (_size + size > _cap) {
-    if ([self _setCapacity:_cap + size] == NO) {
-      return NO; // Failed to set new capacity
-    }
-  }
-
-  // Copy the bytes to the end of the existing data
-  objc_assert(_data);
-  sys_memcpy(_data + _size, bytes, size);
-  _size += size;
-
-  // Return success
+  CFData buffer = {_data, _size, _cap};
+  if (!CFDataAppendBytes(&buffer, bytes, size))
+    return NO;
+  _data = buffer.bytes;
+  _size = buffer.length;
+  _cap = buffer.capacity;
   return YES;
 }
 
@@ -450,22 +369,7 @@
     return YES; // Nothing to append, return success
   }
 
-  // Increase the capacity if needed
-  if (_size + size > _cap) {
-    if ([self _setCapacity:_cap + size] == NO) {
-      return NO; // Failed to set new capacity
-    }
-  }
-
-  // Copy the data from the other NXData instance
-  const void *src = [data bytes];
-  objc_assert(src);
-  objc_assert(_data);
-  sys_memcpy(_data + _size, src, size);
-  _size += size;
-
-  // Return success
-  return YES;
+  return [self appendBytes:[data bytes] size:size];
 }
 
 ///////////////////////////////////////////////////////////////////////////////

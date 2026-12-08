@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXNumberUnsignedInt64.h"
 #include <Foundation/Foundation.h>
 
@@ -6,6 +7,7 @@
 // LIFECYCLE
 
 @implementation NXNumberUnsignedInt64
+- (CFNumber)CFNumberValue { return (CFNumber){CFNumberUnsigned, {.natural = _value}}; }
 
 /**
  * @brief Initialize an instance with a uint64_t value.
@@ -95,34 +97,6 @@
 - (size_t)JSONBytes {
   // Format: "18446744073709551615"
   return 20; // 20 characters for the maximum value of uint64_t
-}
-
-/**
- * @brief Check for equality with another NXNumber instance.
- */
-- (BOOL)isEqual:(id)object {
-  if (self == object) {
-    return YES;
-  }
-
-  // Check if it's another NXNumberUnsignedInt64
-  if ([object isKindOfClass:[NXNumberUnsignedInt64 class]]) {
-    NXNumberUnsignedInt64 *other = (NXNumberUnsignedInt64 *)object;
-    return _value == other->_value;
-  }
-
-  // Check if it's any other NXNumber subclass
-  if ([object isKindOfClass:[NXNumber class]]) {
-    NXNumber *other = (NXNumber *)object;
-    int64_t otherInt64 = [other int64Value];
-
-    // Only compare if the other number is non-negative
-    if (otherInt64 >= 0) {
-      return _value == (uint64_t)otherInt64;
-    }
-  }
-
-  return NO;
 }
 
 @end

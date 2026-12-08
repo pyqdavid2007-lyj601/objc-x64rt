@@ -64,6 +64,7 @@
  * @brief Return a string by referencing a c-string.
  */
 + (NXString *)stringWithCString:(const char *)cStr;
++ (NXString *)stringWithUTF8String:(const char *)text;
 
 /**
  * @brief Return a string from format string and arguments.

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #include "NXZone+arena.h"
 #include "NXZone+malloc.h"
 #include <objc/objc.h>
@@ -8,7 +9,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // DECLARATIONS
 
-static void *objc_arena_find_free_space(struct objc_arena *arena, size_t size);
+static void *objc_arena_find_free_space(struct objc_arena *arena, size_t size, size_t alignment);
 static BOOL objc_arena_check_collision(struct objc_arena *arena, void *start,
                                        size_t total_size);
 
@@ -49,6 +50,7 @@ objc_arena_t *objc_arena_new(objc_arena_t *root, size_t size) {
     prev = prev->next;
   }
 
+  if (size > SIZE_MAX - sizeof(struct objc_arena)) return NULL;
   size_t total_size = sizeof(struct objc_arena) + size;
   objc_arena_t *arena = __zone_malloc(total_size);
   if (arena) {
@@ -82,11 +84,20 @@ void objc_arena_delete(objc_arena_t *arena) {
  * @brief Allocate memory from an arena by finding free space.
  */
 void *objc_arena_alloc_inner(objc_arena_t *arena, size_t size) {
+  return objc_arena_alloc_aligned(arena, size, _Alignof(max_align_t));
+}
+
+size_t objc_arena_required_size(size_t size, size_t alignment) {
+  size_t overhead = sizeof(struct objc_arena_alloc) + alignment - 1;
+  return size > SIZE_MAX - overhead ? 0 : size + overhead;
+}
+
+void *objc_arena_alloc_aligned(objc_arena_t *arena, size_t size, size_t alignment) {
   objc_assert(arena);
   objc_assert(size > 0);
 
   // Find available space for this allocation
-  void *free_location = objc_arena_find_free_space(arena, size);
+  void *free_location = objc_arena_find_free_space(arena, size, alignment);
   if (free_location == NULL) {
     return NULL; // No space available
   }
@@ -259,18 +270,19 @@ size_t objc_arena_stats_free(objc_arena_t *arena) {
 /**
  * @brief Find free space in the arena that can accommodate the requested size.
  */
-static void *objc_arena_find_free_space(struct objc_arena *arena, size_t size) {
+static void *objc_arena_find_free_space(struct objc_arena *arena, size_t size, size_t alignment) {
   objc_assert(arena);
   objc_assert(size > 0);
 
   uintptr_t arena_start = (uintptr_t)(arena + 1);
   uintptr_t arena_end = arena_start + arena->size;
+  if (size > arena->size || sizeof(struct objc_arena_alloc) > arena->size - size)
+    return NULL;
   size_t needed = sizeof(struct objc_arena_alloc) + size;
-  size_t alignment = sizeof(void *); // Pointer alignment
 
   // Start from the end and work backwards
-  uintptr_t search_end = arena_end - needed;
-  uintptr_t aligned_search_end = (search_end / alignment) * alignment;
+  uintptr_t payload = (arena_end - size) & ~(uintptr_t)(alignment - 1);
+  uintptr_t aligned_search_end = payload - sizeof(struct objc_arena_alloc);
 
   for (intptr_t pos = (intptr_t)aligned_search_end;
        pos >= (intptr_t)arena_start; pos -= (intptr_t)alignment) {

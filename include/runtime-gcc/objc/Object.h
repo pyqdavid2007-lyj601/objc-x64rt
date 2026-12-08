@@ -141,3 +141,10 @@ OBJC_ROOT_CLASS
 - (IMP)forwardingImplementationForSelector:(SEL)selector;
 + (IMP)forwardingImplementationForSelector:(SEL)selector;
 @end
+
+#if defined(__x86_64__) && defined(__ELF__)
+@interface Object (ForwardingTarget)
+- (id)forwardingTargetForSelector:(SEL)selector;
++ (id)forwardingTargetForSelector:(SEL)selector;
+@end
+#endif

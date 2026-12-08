@@ -96,30 +96,4 @@ static NXNumberZero *zeroNumber;
   return 1;
 }
 
-/**
- * @brief Check if this number is equal to another object.
- */
-- (BOOL)isEqual:(id)object {
-  // Fast path: same instance
-  if (self == object) {
-    return YES;
-  }
-
-  // Check if it's another NXNumberZero instance
-  if ([object isKindOfClass:[NXNumberZero class]]) {
-    return YES;
-  }
-
-  // Check if it's any other NXNumber with zero value
-  if ([object isKindOfClass:[NXNumber class]]) {
-    NXNumber *other = (NXNumber *)object;
-
-    // Try signed comparison first (works for all values)
-    int64_t otherInt64 = [other int64Value];
-    return otherInt64 == 0;
-  }
-
-  return NO;
-}
-
 @end

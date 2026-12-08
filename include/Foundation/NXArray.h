@@ -18,7 +18,11 @@
  *
  * \headerfile NXArray.h Foundation/Foundation.h
  */
+#ifdef __clang__
+@interface NXArray<Element> : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
+#else
 @interface NXArray : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
+#endif
 @private
   void **_data;   ///< Pointer to the array data
   size_t _length; ///< Current number of elements in the array
@@ -124,8 +128,13 @@
  */
 - (id)objectAtIndex:(unsigned int)index;
 + (NXArray *)arrayWithObjects:(const id *)objects count:(size_t)count;
+#ifdef __clang__
+- (Element)objectAtIndexedSubscript:(size_t)index;
+- (void)setObject:(Element)object atIndexedSubscript:(size_t)index;
+#else
 - (id)objectAtIndexedSubscript:(size_t)index;
 - (void)setObject:(id)object atIndexedSubscript:(size_t)index;
+#endif
 
 /**
  * @brief Returns the index for the specified object.

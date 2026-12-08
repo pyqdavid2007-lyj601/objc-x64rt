@@ -9,9 +9,15 @@
 #pragma once
 
 #include "NXObject.h"
+#include "NXHashing.h"
 #include <stdint.h>
+#include <CoreFoundation/CFValue.h>
 
 @class NXString;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 ///////////////////////////////////////////////////////////////////////////////
 // PUBLIC METHODS
@@ -35,6 +41,10 @@ int32_t NXRandInt32();
  */
 uint32_t NXRandUnsignedInt32();
 
+#ifdef __cplusplus
+}
+#endif
+
 ///////////////////////////////////////////////////////////////////////////////
 // CLASS DEFINITIONS
 
@@ -46,7 +56,12 @@ uint32_t NXRandUnsignedInt32();
  *
  * \headerfile NXNumber.h Foundation/Foundation.h
  */
-@interface NXNumber : NXObject <JSONProtocol>
+@interface NXNumber : NXObject <JSONProtocol, NXHashing>
++ (NXNumber *)numberWithFloat:(float)value;
++ (NXNumber *)numberWithDouble:(double)value;
+- (double)doubleValue;
+- (float)floatValue;
+- (CFNumber)CFNumberValue;
 
 + (NXNumber *)numberWithChar:(signed char)value;
 + (NXNumber *)numberWithUnsignedChar:(unsigned char)value;

@@ -112,6 +112,16 @@ typedef bool BOOL;
  */
 #define OBJC_REQUIRES_NIL_TERMINATION
 
+#if __has_attribute(objc_returns_inner_pointer)
+#define OBJC_RETURNS_INNER_POINTER __attribute__((objc_returns_inner_pointer))
+#else
+#define OBJC_RETURNS_INNER_POINTER
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /**
  * @brief Looks up a class by name.
  * @ingroup objc
@@ -276,3 +286,37 @@ BOOL proto_conformsTo(objc_protocol_t *protocol,
  * otherwise.
  */
 BOOL class_conformsTo(Class cls, objc_protocol_t *otherProtocol);
+BOOL class_addProtocol(Class cls, objc_protocol_t *protocol);
+typedef enum {
+  OBJC_ASSOCIATION_ASSIGN = 0,
+  OBJC_ASSOCIATION_RETAIN_NONATOMIC = 1, OBJC_ASSOCIATION_COPY_NONATOMIC = 3,
+  OBJC_ASSOCIATION_RETAIN = 01401, OBJC_ASSOCIATION_COPY = 01403
+} objc_AssociationPolicy;
+void objc_setAssociatedObject(id object, const void *key, id value, objc_AssociationPolicy policy);
+id objc_getAssociatedObject(id object, const void *key);
+void objc_removeAssociatedObjects(id object);
+objc_protocol_t *objc_getProtocol(const char *name);
+objc_protocol_t **objc_copyProtocolList(unsigned *count);
+objc_protocol_t **class_copyProtocolList(Class cls, unsigned *count);
+objc_protocol_t **protocol_copyProtocolList(objc_protocol_t *protocol, unsigned *count);
+Class *objc_copyClassList(unsigned *count);
+Method *class_copyMethodList(Class cls, unsigned *count);
+Ivar *class_copyIvarList(Class cls, unsigned *count);
+objc_property_t *class_copyPropertyList(Class cls, unsigned *count);
+IMP method_setImplementation(Method method, IMP imp);
+void method_exchangeImplementations(Method first, Method second);
+Class objc_allocateClassPair(Class parent, const char *name, size_t extra);
+BOOL class_addIvar(Class cls, const char *name, size_t size, uint8_t log_alignment, const char *types);
+void objc_registerClassPair(Class cls);
+/* The caller must quiesce users of the class and dispose all instances and subclasses first. */
+void objc_disposeClassPair(Class cls);
+#if defined(__x86_64__) && defined(__ELF__)
+IMP imp_implementationWithBlock(id block);
+id imp_getBlock(IMP imp);
+/* Remove installed uses and finish calls through the IMP before removing it. */
+BOOL imp_removeBlock(IMP imp);
+#endif
+
+#ifdef __cplusplus
+}
+#endif

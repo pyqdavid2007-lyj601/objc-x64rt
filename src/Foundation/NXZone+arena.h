@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 #include <objc/objc.h>
 #include <stddef.h>
@@ -77,6 +78,8 @@ size_t objc_arena_stats_free(objc_arena_t *arena);
  * @note It does not search other linked arenas.
  */
 void *objc_arena_alloc_inner(objc_arena_t *arena, size_t size);
+void *objc_arena_alloc_aligned(objc_arena_t *arena, size_t size, size_t alignment);
+size_t objc_arena_required_size(size_t size, size_t alignment);
 
 /**
  * @brief Deallocate memory from an arena by removing it from the linked list.

@@ -3,10 +3,7 @@
 #pragma once
 #include "api.h"
 
-/*
- * Initializes the category instances for the Objective-C runtime.
- */
-void __objc_category_init();
+void __objc_category_detach(Class cls);
 
 /*
  * Registers a category.

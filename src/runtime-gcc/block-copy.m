@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT-0
 #include "weak.h"
+#include "api.h"
+#include "blocks.h"
 #include <Block.h>
 #include <Foundation/Retain+Protocol.h>
 #include <objc/mutex.h>
@@ -8,6 +10,23 @@
 
 extern void *_NSConcreteGlobalBlock[32];
 void *_NSConcreteMallocBlock[32] = {0};
+
+@implementation NXRuntimeBlock
++ (void)load {
+  Class concrete[] = {(Class)_NSConcreteStackBlock, (Class)_NSConcreteGlobalBlock,
+                      (Class)_NSConcreteMallocBlock};
+  const char *names[] = {"StackBlock", "GlobalBlock", "MallocBlock"};
+  for (unsigned i = 0; i < 3; ++i) {
+    concrete[i]->name = names[i];
+    concrete[i]->superclass = self;
+    concrete[i]->metaclass = object_getClass((id)self);
+    concrete[i]->info = objc_class_flag_resolved;
+  }
+}
+- (id)retain { return _Block_copy(self); }
+- (id)copy { return _Block_copy(self); }
+- (void)release { _Block_release(self); }
+@end
 
 // Clang's Blocks ABI: the helper pair follows the size only when flagged.
 enum { HAS_HELPERS = 1 << 25, BYREF_ON_HEAP = 1 << 24 };
@@ -38,23 +57,40 @@ struct byref_helpers {
 };
 
 // Keep the reference count outside the compiler-owned layout.
-union allocation {
+struct allocation {
+  void *base;
+  struct NXWeakSlot *weak;
   uint32_t owners;
-  max_align_t alignment;
 };
 
-static void *allocate(size_t size, uint32_t owners) {
-  if (size > SIZE_MAX - sizeof(union allocation))
-    return NULL;
-  union allocation *allocation = sys_malloc(sizeof(*allocation) + size);
-  if (!allocation)
-    return NULL;
-  allocation->owners = owners;
-  return allocation + 1;
+static void *allocate(const void *source, size_t size, uint32_t owners) {
+  size_t alignment = _Alignof(max_align_t);
+  while (alignment <= size / 2 && !((uintptr_t)source & (alignment * 2 - 1)))
+    alignment *= 2;
+  size_t overhead = sizeof(struct allocation) + alignment - 1;
+  if (size > SIZE_MAX - overhead) return NULL;
+  char *base = sys_malloc(overhead + size);
+  if (!base) return NULL;
+  uintptr_t payload = (uintptr_t)(base + overhead) & ~(uintptr_t)(alignment - 1);
+  *((struct allocation *)payload - 1) = (struct allocation){base, NULL, owners};
+  return (void *)payload;
 }
 
-static union allocation *storage(const void *payload) {
-  return (union allocation *)payload - 1;
+static struct allocation *storage(const void *payload) {
+  return (struct allocation *)payload - 1;
+}
+
+struct NXWeakSlot **__objc_block_weak_slots(id block) {
+  return &storage(block)->weak;
+}
+
+bool __objc_block_alive(id block) {
+  return __atomic_load_n(&storage(block)->owners, __ATOMIC_ACQUIRE) != 0;
+}
+
+static void discard_incomplete_copy(void **payload) {
+  if (*payload)
+    sys_free(storage(*payload)->base);
 }
 
 static void retain_storage(const void *payload) {
@@ -82,13 +118,16 @@ void *_Block_copy(const void *value) {
     return (void *)value;
   }
 
-  struct block *copy = allocate(source->descriptor->size, 1);
+  struct block *copy = allocate(source, source->descriptor->size, 1);
   if (!copy)
     return NULL;
   copy_capture_bytes(copy, source, source->descriptor->size);
   copy->isa = _NSConcreteMallocBlock;
-  if (copy->flags & HAS_HELPERS)
+  if (copy->flags & HAS_HELPERS) {
+    __attribute__((cleanup(discard_incomplete_copy))) void *pending = copy;
     copy->descriptor->copy(copy, source);
+    pending = NULL;
+  }
   return copy;
 }
 
@@ -96,29 +135,36 @@ void _Block_release(const void *value) {
   const struct block *block = value;
   if (!block || block->isa != _NSConcreteMallocBlock)
     return;
-  if (last_owner(block)) {
+  __objc_lock_weak_slots();
+  bool last = last_owner(block);
+  if (last) __objc_clear_weak_slots(&storage(block)->weak);
+  __objc_unlock_weak_slots();
+  if (last) {
+    objc_removeAssociatedObjects((id)value);
     if (block->flags & HAS_HELPERS)
       block->descriptor->dispose(block);
-    sys_free(storage(block));
+    sys_free(storage(block)->base);
   }
 }
 
 static void dispose_byref(struct byref *cell) {
   if (cell->flags & HAS_HELPERS)
     ((struct byref_helpers *)(cell + 1))->dispose(cell);
-  sys_free(storage(cell));
+  sys_free(storage(cell)->base);
 }
+
+static void unlock_byref(struct byref **source) { objc_sync_exit((id)*source); }
 
 static struct byref *copy_byref(struct byref *source) {
   // A weak keep helper moves the slot out of the stack cell. Only the first
   // copier may run it; a losing speculative copy cannot undo that move.
   objc_sync_enter((id)source);
+  __attribute__((cleanup(unlock_byref))) struct byref *locked = source;
   struct byref *cell = __atomic_load_n(&source->forwarding, __ATOMIC_ACQUIRE);
   if (!(cell->flags & BYREF_ON_HEAP)) {
     // One owner is the defining scope, the other is the escaping Block.
-    struct byref *copy = allocate(source->size, 2);
+    struct byref *copy = allocate(source, source->size, 2);
     if (!copy) {
-      objc_sync_exit((id)source);
       sys_panicf("Cannot copy __block variable");
       return NULL;
     }
@@ -127,14 +173,16 @@ static struct byref *copy_byref(struct byref *source) {
     copy->flags = source->flags | BYREF_ON_HEAP;
     copy->size = source->size;
     copy_capture_bytes(copy + 1, source + 1, source->size - sizeof(*source));
-    if (copy->flags & HAS_HELPERS)
+    if (copy->flags & HAS_HELPERS) {
+      __attribute__((cleanup(discard_incomplete_copy))) void *pending = copy;
       ((struct byref_helpers *)(copy + 1))->keep(copy, source);
+      pending = NULL;
+    }
     cell = copy;
     __atomic_store_n(&source->forwarding, cell, __ATOMIC_RELEASE);
   } else {
     retain_storage(cell);
   }
-  objc_sync_exit((id)source);
   return cell;
 }
 
@@ -143,7 +191,7 @@ void _Block_object_assign(void *destination, const void *value, int flags) {
   if (!(flags & BYREF_CALLER)) {
     switch (flags) {
     case FIELD_OBJECT:
-      [(id<RetainProtocol>)value retain];
+      result = [(id<RetainProtocol>)value retain];
       break;
     case FIELD_BLOCK:
       result = _Block_copy(value);

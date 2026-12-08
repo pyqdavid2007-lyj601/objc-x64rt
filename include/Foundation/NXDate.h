@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXDate.h
  * @brief Defines the NXDate class for date and time manipulation.
@@ -41,6 +42,7 @@
  * @return A NXDate instance representing the current date and time.
  */
 + (NXDate *)date;
+- (id)initWithSystemDate:(const sys_date_t *)date;
 
 /**
  * @brief Creates and returns a date object set to a given time interval from

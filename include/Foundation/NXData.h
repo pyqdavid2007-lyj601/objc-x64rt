@@ -1,9 +1,11 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXData.h
  * @brief Defines a structure for storing binary data.
  */
 #pragma once
+#include <CoreFoundation/CFData.h>
 
 ///////////////////////////////////////////////////////////////////////////////
 // TYPE DEFINITIONS
@@ -61,6 +63,9 @@ typedef enum {
  */
 - (id)initWithBytes:(const void *)bytes size:(size_t)size;
 
+/** Takes the buffer without copying; on success the source is empty. */
+- (id)initTakingData:(CFData *)source;
+
 /**
  * @brief Returns a new NXData instance with the specified capacity.
  * @param capacity The initial capacity of the data, in bytes.
@@ -105,7 +110,7 @@ typedef enum {
  * @brief Returns a pointer to the raw data bytes.
  * @return A pointer to the raw data bytes, or NULL if the data is empty.
  */
-- (const void *)bytes;
+- (const void *)bytes OBJC_RETURNS_INNER_POINTER;
 
 /**
  * @brief Creates a new NXData instance with a hash of the data.

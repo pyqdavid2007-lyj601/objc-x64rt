@@ -3,6 +3,13 @@
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 #include "../runtime-gcc/weak.h"
+#include "../runtime-gcc/lifecycle.h"
+#include "../runtime-gcc/api.h"
+#include "../runtime-gcc/blocks.h"
+#include <Block.h>
+#include <string.h>
+
+static void free_from_zone(void *zone, id object) { [(NXZone *)zone free:object]; }
 
 static void clear_weak_reference(NXWeakReference **slot) {
   NXWeakReference *reference = *slot;
@@ -18,33 +25,40 @@ static void clear_weak_reference(NXWeakReference **slot) {
 ///////////////////////////////////////////////////////////////////////////////
 // NATIVE WEAK REFERENCES
 
-struct NXWeakSlot {
-  id *address;
-  struct NXWeakSlot *next;
-};
+static struct NXWeakSlot **weak_head(id object) {
+  Class cls = object_getClass(object);
+  if (!cls || (__objc_flags(cls) & objc_class_flag_meta) || cls == (Class)_NSConcreteGlobalBlock ||
+      strcmp(class_getName(cls), "NXConstantString") == 0) return NULL;
+  if (cls == (Class)_NSConcreteMallocBlock) return __objc_block_weak_slots(object);
+  return &((NXObject *)object)->_weakSlots;
+}
 
 // Only registered, non-nil locations have a node in their target's list.
-static struct NXWeakSlot **find_weak_slot(NXObject *target, id *location) {
-  struct NXWeakSlot **link = &target->_weakSlots;
+static struct NXWeakSlot **find_weak_slot(struct NXWeakSlot **link, id *location) {
   while (*link && (*link)->address != location)
     link = &(*link)->next;
   return link;
 }
 
 static id store_weak_locked(id *location, NXObject *target) {
-  if (target && !__atomic_load_n(&target->_retain, __ATOMIC_ACQUIRE))
-    target = nil;
+  struct NXWeakSlot **head = weak_head(target);
+  if (head) {
+    bool alive = object_getClass(target) == (Class)_NSConcreteMallocBlock ?
+                 __objc_block_alive(target) : __atomic_load_n(&target->_retain, __ATOMIC_ACQUIRE) != 0;
+    if (!alive) { head = NULL; target = nil; }
+  }
   NXObject *old = *location;
   if (old == target)
     return target;
 
   struct NXWeakSlot *slot = NULL;
-  if (old) {
-    struct NXWeakSlot **link = find_weak_slot(old, location);
+  struct NXWeakSlot **old_head = weak_head(old);
+  if (old_head) {
+    struct NXWeakSlot **link = find_weak_slot(old_head, location);
     slot = *link;
     *link = slot->next;
   }
-  if (target) {
+  if (head) {
     if (!slot) {
       slot = sys_malloc(sizeof(*slot));
       if (!slot) {
@@ -53,8 +67,8 @@ static id store_weak_locked(id *location, NXObject *target) {
       }
     }
     slot->address = location;
-    slot->next = target->_weakSlots;
-    target->_weakSlots = slot;
+    slot->next = *head;
+    *head = slot;
   } else {
     sys_free(slot);
   }
@@ -63,9 +77,12 @@ static id store_weak_locked(id *location, NXObject *target) {
 }
 
 id objc_storeWeak(id *location, id value) {
-  NXObject *target = value && object_isKindOfClass(value, [NXObject class]) ? value : nil;
+  Class cls = object_getClass(value);
+  BOOL supported = cls && (((__objc_flags(cls) & objc_class_flag_meta) && !(__objc_flags((Class)value) & objc_class_flag_dynamic)) ||
+      cls == (Class)_NSConcreteGlobalBlock || cls == (Class)_NSConcreteMallocBlock ||
+      cls == [NXConstantString class] || object_isKindOfClass(value, [NXObject class]));
   __objc_lock_weak_slots();
-  id result = store_weak_locked(location, target);
+  id result = store_weak_locked(location, supported ? value : nil);
   __objc_unlock_weak_slots();
   return result;
 }
@@ -89,8 +106,9 @@ void objc_copyWeak(id *destination, id *source) {
 void objc_moveWeak(id *destination, id *source) {
   __objc_lock_weak_slots();
   NXObject *target = *source;
-  if (target)
-    (*find_weak_slot(target, source))->address = destination;
+  struct NXWeakSlot **head = weak_head(target);
+  if (head)
+    (*find_weak_slot(head, source))->address = destination;
   *destination = target;
   *source = nil;
   __objc_unlock_weak_slots();
@@ -99,7 +117,9 @@ void objc_moveWeak(id *destination, id *source) {
 id objc_loadWeakRetained(id *location) {
   __objc_lock_weak_slots();
   NXObject *target = *location;
-  if (target) {
+  if (object_getClass(target) == (Class)_NSConcreteMallocBlock) {
+    _Block_copy(target);
+  } else if (weak_head(target)) {
     size_t owners = __atomic_load_n(&target->_retain, __ATOMIC_RELAXED);
     while (owners && !__atomic_compare_exchange_n(&target->_retain, &owners, owners + 1,
                                                   false, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED)) {
@@ -117,12 +137,7 @@ id objc_loadWeak(id *location) {
 
 static void clear_native_weak_slots(NXObject *target) {
   __objc_lock_weak_slots();
-  while (target->_weakSlots) {
-    struct NXWeakSlot *slot = target->_weakSlots;
-    target->_weakSlots = slot->next;
-    *slot->address = nil;
-    sys_free(slot);
-  }
+  __objc_clear_weak_slots(&target->_weakSlots);
   __objc_unlock_weak_slots();
 }
 
@@ -145,12 +160,15 @@ static void clear_native_weak_slots(NXObject *target) {
     objc_assert(zone);           // Abort if no default zone is available
   }
   size_t size = class_getInstanceSize(self);
-  id instance = [zone allocWithSize:size];
+  size_t alignment = __objc_instance_alignment(self);
+  id instance = alignment > _Alignof(max_align_t) ? [zone allocWithSize:size alignment:alignment]
+                                                  : [zone allocWithSize:size];
   if (instance) {
     sys_memset(instance, 0, size);
     object_setClass(instance, self);
     ((NXObject *)instance)->_zone = zone; // Set the zone for the instance
     ((NXObject *)instance)->_retain = 1;  // Retain the instance
+    return __objc_construct_instance(instance, zone, free_from_zone);
   }
   return instance;
 }

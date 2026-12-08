@@ -105,3 +105,44 @@ objc_property_t class_getProperty(Class cls, const char *name) {
 const char *property_getName(objc_property_t property) {
   return property ? property->name : NULL;
 }
+
+IMP method_setImplementation(Method method, IMP imp) {
+  return method && imp ? __atomic_exchange_n(&method->imp, imp, __ATOMIC_ACQ_REL) : NULL;
+}
+
+void method_exchangeImplementations(Method first, Method second) {
+  static char lock;
+  if (!first || !second || first == second) return;
+  objc_sync_enter((id)&lock);
+  IMP old = method_setImplementation(first, method_getImplementation(second));
+  method_setImplementation(second, old);
+  objc_sync_exit((id)&lock);
+}
+
+Ivar *class_copyIvarList(Class cls, unsigned *count) {
+  unsigned n = cls && cls->ivars ? (unsigned)cls->ivars->count : 0;
+  Ivar *items = n ? sys_malloc(((size_t)n + 1) * sizeof(*items)) : NULL;
+  if (items) {
+    for (unsigned i = 0; i < n; ++i) items[i] = &cls->ivars->ivars[i];
+    items[n] = NULL;
+  }
+  if (count) *count = items ? n : 0;
+  return items;
+}
+
+objc_property_t *class_copyPropertyList(Class cls, unsigned *count) {
+  Class meta = cls && (__objc_flags(cls) & objc_class_flag_meta) ? cls : object_getClass((id)cls);
+  struct objc_property_list *list = meta && meta->size >= (long)sizeof(*cls) &&
+                                    cls->abi_version == 1 ? cls->properties : NULL;
+  unsigned n = 0;
+  for (struct objc_property_list *p = list; p; p = p->next) n += p->count;
+  objc_property_t *items = n ? sys_malloc(((size_t)n + 1) * sizeof(*items)) : NULL;
+  unsigned i = 0;
+  if (items) {
+    for (; list; list = list->next)
+      for (int j = 0; j < list->count; ++j) items[i++] = &list->properties[j];
+    items[i] = NULL;
+  }
+  if (count) *count = i;
+  return items;
+}

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXLog.h
  * @brief Defines a logging function for printing formatted messages.
@@ -32,4 +33,7 @@
  * For other formatting options, refer to the documentation for `sys_printf`.
  *
  */
+#ifdef __cplusplus
+extern "C"
+#endif
 size_t NXLog(id<NXConstantStringProtocol> format, ...);

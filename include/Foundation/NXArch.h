@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXArch.h
  * @brief Architecture-related constants, types, and functions for Foundation.
@@ -10,6 +11,11 @@
  * hardware architectures seamlessly.
  */
 #pragma once
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief Enumeration representing different byte order (endianness) types.
@@ -72,3 +78,7 @@ NXEndian NXArchEndian(void);
  * \headerfile NXArch.h Foundation/Foundation.h
  */
 uint8_t NXArchNumCores(void);
+
+#ifdef __cplusplus
+}
+#endif

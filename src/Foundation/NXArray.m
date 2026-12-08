@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0 AND MIT-0
 // Modified by objc-x64rt.
 #include <Foundation/Foundation.h>
+#include "owned.h"
 #include <runtime-sys/sys.h>
 #include <stdarg.h>
+#include <CoreFoundation/CFCollection.h>
 
 static BOOL can_insert(NXArray *array, id object) {
   return object != array && !([object conformsTo:@protocol(CollectionProtocol)] &&
@@ -42,7 +44,7 @@ static BOOL can_insert(NXArray *array, id object) {
   }
 
   // Allocate memory for the array data
-  _data = sys_malloc(capacity * sizeof(void *));
+  _data = capacity <= SIZE_MAX / sizeof(void *) ? sys_malloc(capacity * sizeof(void *)) : NULL;
   if (_data == 0) {
     [self release];
     self = nil;
@@ -99,21 +101,15 @@ static BOOL can_insert(NXArray *array, id object) {
 
   // Set capacity and length
   _cap = objectCount;
-  _length = objectCount;
-
-  // Initialize all elements to NULL first
-  sys_memset(_data, 0, objectCount * sizeof(void *));
-
-  // Now populate the array with the objects
-  _data[0] = [firstObject retain]; // Store and retain the first object
-
-  size_t index = 1;
-  while ((currentObject = va_arg(args, id)) != nil && index < objectCount) {
-    _data[index] = [currentObject retain]; // Store and retain each object
-    index++;
+  NX_OWNED id pending = self;
+  currentObject = firstObject;
+  while (currentObject) {
+    id value = [currentObject retain];
+    if (!value) return nil;
+    _data[_length++] = value;
+    currentObject = va_arg(args, id);
   }
-
-  return self;
+  return nx_take_local(&pending);
 }
 
 /**
@@ -163,14 +159,13 @@ static BOOL can_insert(NXArray *array, id object) {
 + (NXArray *)arrayWithObjects:(const id *)objects count:(size_t)count {
   if (count > SIZE_MAX / sizeof(id))
     return nil;
-  NXArray *array = [[self alloc] initWithCapacity:count];
+  NX_OWNED id array = [[self alloc] initWithCapacity:count];
   for (size_t i = 0; i < count; ++i) {
     if (!objects[i] || ![array append:objects[i]]) {
-      [array release];
       return nil;
     }
   }
-  return [array autorelease];
+  return [nx_take_local(&array) autorelease];
 }
 
 /**
@@ -207,20 +202,11 @@ static BOOL can_insert(NXArray *array, id object) {
   }
 
   // Allocate new memory for the larger or smaller capacity
-  void **data = sys_malloc(cap * sizeof(void *));
-  if (data == NULL) {
-    // Allocation failed
+  CFArray storage = {_data, _length, _cap};
+  if (!CFArraySetCapacity(&storage, cap)) {
     return NO;
   }
-
-  // Copy existing data to the new array, release old data
-  if (_data != NULL) {
-    sys_memcpy(data, _data, _length * sizeof(void *));
-    sys_free(_data);
-  }
-
-  // Set the new data pointer and capacity
-  _data = data;
+  _data = storage.items;
   _cap = cap;
 
   // Return success
@@ -282,8 +268,10 @@ static BOOL can_insert(NXArray *array, id object) {
   if (index == _length) {
     [self append:object];
   } else if (object && _data[index] != object && can_insert(self, object)) {
+    id owned = [object retain];
+    if (!owned) return;
     id old = _data[index];
-    _data[index] = [object retain];
+    _data[index] = owned;
     ++_mutations;
     [old release];
   }
@@ -419,7 +407,9 @@ static BOOL can_insert(NXArray *array, id object) {
 
   // Insert the object at the end
   objc_assert(_length < _cap); // Ensure we have space
-  _data[_length] = [object retain];
+  id owned = [object retain];
+  if (!owned) return NO;
+  _data[_length] = owned;
   _length++;
   ++_mutations;
 
@@ -448,6 +438,8 @@ static BOOL can_insert(NXArray *array, id object) {
     }
   }
 
+  id owned = [object retain];
+  if (!owned) return NO;
   // Shift all elements from index to the right by one position
   if (index < _length) {
     sys_memmove(&_data[index + 1], &_data[index],
@@ -456,7 +448,7 @@ static BOOL can_insert(NXArray *array, id object) {
 
   // Insert the object at the specified index
   objc_assert(_length < _cap); // Ensure we have space
-  _data[index] = [object retain];
+  _data[index] = owned;
   _length++;
   ++_mutations;
 

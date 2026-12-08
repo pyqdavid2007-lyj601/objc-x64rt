@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXNumberZero.h
  * @brief Defines the NXNumberZero class, which represents a singleton zero
@@ -74,12 +75,5 @@
  * @return A string containing "0".
  */
 - (NXString *)description;
-
-/**
- * @brief Check if this number is equal to another object.
- * @param object The object to compare with.
- * @return YES if the object represents zero, NO otherwise.
- */
-- (BOOL)isEqual:(id)object;
 
 @end

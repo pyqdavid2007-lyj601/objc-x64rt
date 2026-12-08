@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file NXTimeInterval.h
  * @brief Time interval type and constants for duration measurements.
@@ -10,6 +11,10 @@
 
 #pragma once
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief Time interval type representing nanoseconds as a 64-bit signed
@@ -99,3 +104,7 @@ extern NXString *NXTimeIntervalDescription(NXTimeInterval interval,
  * @return The time interval since the application started.
  */
 NXTimeInterval NXTimeIntervalTimestamp(void);
+
+#ifdef __cplusplus
+}
+#endif

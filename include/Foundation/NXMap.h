@@ -4,7 +4,7 @@
 /**
  * @file NXMap.h
  * @brief Defines a map class for storing key-value pairs, where keys are
- * strings.
+ * strings or hashable objects.
  */
 #pragma once
 
@@ -17,18 +17,21 @@
  * @headerfile NXMap.h Foundation/Foundation.h
  *
  * NXMap represents a map that can store key-value pairs, where keys are
- * strings and values are arbitrary objects.
+ * strings or hashable objects and values are arbitrary retainable objects.
  *
  * The map uses an optimized hash table implementation for efficient storage
- * and retrieval of key-value pairs. Keys must be string objects that implement
- * the NXConstantStringProtocol.
+ * and retrieval of key-value pairs. Keys implement NXConstantStringProtocol or NXHashing.
  *
  * Objects stored in the map are retained and will be released when the map
  * is deallocated, when an object is removed,  or when removeAllObjects is
  * called.
  *
  */
+#ifdef __clang__
+@interface NXMap<Key, Value> : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
+#else
 @interface NXMap : NXObject <JSONProtocol, CollectionProtocol, NXFastEnumeration> {
+#endif
 @private
   void *_data;         ///< Pointer to the map data
   unsigned int _count; ///< Current number of key-value pairs in the map
@@ -40,6 +43,7 @@
  * @brief Returns a new empty NXMap instance.
  */
 + (NXMap *)new;
+- (id)initWithCapacity:(size_t)capacity;
 
 /**
  * @brief Returns a new NXMap instance with the specified initial capacity.
@@ -60,8 +64,7 @@
  *
  * This method creates a new map by taking pairs of arguments where each odd
  * argument is an object and each even argument is its corresponding key. The
- * argument list must be terminated with nil. Keys must implement the
- * NXConstantStringProtocol.
+ * argument list must be terminated with nil.
  *
  * Example usage:
  * @code
@@ -82,7 +85,7 @@
  * as keys.
  * @param keys An NXArray containing the keys to associate with the objects.
  *             Must not be nil, must contain the same number of elements as
- * objects, and all elements must implement the NXConstantStringProtocol.
+ * objects, and all elements must be valid map keys.
  * @return A new autoreleased NXMap instance containing the key-value pairs
  * formed by pairing elements from the two arrays, or nil if an error occurs.
  *
@@ -110,8 +113,13 @@
 - (unsigned int)count;
 + (NXMap *)dictionaryWithObjects:(const id *)objects forKeys:(const id *)keys
                           count:(size_t)count;
+#ifdef __clang__
+- (Value)objectForKeyedSubscript:(Key)key;
+- (void)setObject:(Value)object forKeyedSubscript:(Key)key;
+#else
 - (id)objectForKeyedSubscript:(id)key;
 - (void)setObject:(id)object forKeyedSubscript:(id)key;
+#endif
 
 /**
  * @brief Returns the capacity of the map.
@@ -144,9 +152,7 @@
 /**
  * @brief Stores an object in the map with the specified key.
  * @param anObject The object to store in the map. Must be non-nil.
- * @param key The string key to associate with the object. Must be non-nil
- *            and implement both the NXConstantStringProtocol and
- * RetainProtocol.
+ * @param key The non-nil, retainable key to associate with the object.
  * @return YES if the object was successfully stored, NO if the operation
  *         failed (e.g., due to memory allocation failure).
  *
@@ -154,21 +160,19 @@
  * the existing one. The object is retained by the map.
  */
 - (BOOL)setObject:(id)anObject
-           forKey:(id<NXConstantStringProtocol, RetainProtocol>)key;
+           forKey:(id)key;
 
 /**
  * @brief Retrieves an object from the map by its key.
- * @param key The string key to look up. Must be non-nil and implement
- *            both the NXConstantStringProtocol and RetainProtocol.
+ * @param key The non-nil key to look up.
  * @return The object associated with the given key, or nil if the key
  *         is not found in the map.
  */
-- (id)objectForKey:(id<NXConstantStringProtocol, RetainProtocol>)key;
+- (id)objectForKey:(id)key;
 
 /**
  * @brief Removes an object from the map by its key.
- * @param key The string key of the object to remove. Must be non-nil and
- *            implement both the NXConstantStringProtocol and RetainProtocol.
+ * @param key The non-nil key of the object to remove.
  * @return YES if an object was found and successfully removed, NO if the key
  *         was not found in the map or if the operation failed.
  *
@@ -176,7 +180,7 @@
  *       The map's count is decremented by one. If the key is not found,
  *       the map remains unchanged.
  */
-- (BOOL)removeObjectForKey:(id<NXConstantStringProtocol, RetainProtocol>)key;
+- (BOOL)removeObjectForKey:(id)key;
 
 /**
  * @brief Removes all objects from the map.

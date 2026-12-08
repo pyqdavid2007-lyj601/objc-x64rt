@@ -123,37 +123,4 @@ static NXNumberBool *falseNumber;
   return _value ? 4 : 5;
 }
 
-/**
- * @brief Check for equality with another NXNumber instance.
- */
-- (BOOL)isEqual:(id)object {
-  if (self == object) {
-    return YES;
-  }
-
-  // Check if it's another NXNumberBool
-  if ([object isKindOfClass:[NXNumberBool class]]) {
-    NXNumberBool *other = (NXNumberBool *)object;
-    return _value == other->_value;
-  }
-
-  // Check if it's any other NXNumber subclass
-  if ([object isKindOfClass:[NXNumber class]]) {
-    NXNumber *other = (NXNumber *)object;
-
-    // Compare boolean values - true equals 1, false equals 0
-    if (_value) {
-      // This is true, check if other equals 1
-      int64_t otherInt64 = [other int64Value];
-      return (otherInt64 == 1);
-    } else {
-      // This is false, check if other equals 0
-      int64_t otherInt64 = [other int64Value];
-      return (otherInt64 == 0);
-    }
-  }
-
-  return NO;
-}
-
 @end

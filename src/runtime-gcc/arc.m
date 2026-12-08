@@ -4,6 +4,10 @@
 #include <Block.h>
 #include <Foundation/Retain+Protocol.h>
 
+@protocol RuntimeAutorelease
+- (id)autorelease;
+@end
+
 id objc_retainBlock(id block) {
   return _Block_copy(block);
 }
@@ -35,3 +39,11 @@ void objc_storeStrong(id *slot, id object) {
 id objc_retainAutoreleasedReturnValue(id object) {
   return objc_retain(object);
 }
+
+id objc_autorelease(id object) {
+  if (is_block(object) && object_getClass(object) != (Class)_NSConcreteMallocBlock) return object;
+  return [(id<RuntimeAutorelease>)object autorelease];
+}
+id objc_autoreleaseReturnValue(id object) { return objc_autorelease(object); }
+id objc_retainAutorelease(id object) { return objc_autorelease(objc_retain(object)); }
+id objc_retainAutoreleaseReturnValue(id object) { return objc_retainAutorelease(object); }

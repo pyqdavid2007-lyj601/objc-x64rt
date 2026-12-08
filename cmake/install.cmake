@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: Apache-2.0 AND MIT-0
+# Modified by objc-x64rt.
 # Centralized installation logic for installation
 include(GNUInstallDirs)
 
@@ -18,7 +19,7 @@ endif()
 # pkg-config generation (uses PROJECT_VERSION from top-level project)
 set(OBJC_PKGCONFIG_NAME "picofuse")
 set(OBJC_PKGCONFIG_DESCRIPTION "Objective-C runtime libraries (Foundation, Application, Network, Runtime components)")
-set(OBJC_PKGCONFIG_LIBS "-L${CMAKE_INSTALL_PREFIX}/${OBJC_LIB_INSTALL_DIR} -lobjc-gcc -lFoundation -lApplication -lNetwork -lruntime-sys -lruntime-hw -lruntime-net -ldrivers")
+set(OBJC_PKGCONFIG_LIBS "-L${CMAKE_INSTALL_PREFIX}/${OBJC_LIB_INSTALL_DIR} -lobjc-gcc -lFoundation -lCoreFoundation -lApplication -lNetwork -lruntime-sys -lruntime-hw -lruntime-net -ldrivers")
 set(OBJC_PKGCONFIG_CFLAGS "-I${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}")
 
 # Determine pkg-config filename variant
@@ -47,7 +48,7 @@ install(DIRECTORY ${CMAKE_SOURCE_DIR}/include/
           PATTERN "tests/*" EXCLUDE
           PATTERN "boards" EXCLUDE
           PATTERN "boards/*" EXCLUDE
-          PATTERN "*.h")
+          PATTERN "*.h" PATTERN "*.hpp")
 
 # Public library targets (must exist prior to inclusion)
 set(OBJC_INSTALL_TARGETS
@@ -57,6 +58,8 @@ set(OBJC_INSTALL_TARGETS
     runtime-net
     drivers
     Foundation
+    OCFoundation
+    CoreFoundation
     Application
     Network)
 

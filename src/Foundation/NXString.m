@@ -5,8 +5,21 @@
 #include <Foundation/Foundation.h>
 #include <runtime-sys/sys.h>
 #include <string.h>
+#include <limits.h>
 
 @implementation NXString
+
++ (NXString *)stringWithUTF8String:(const char *)text {
+  if (!text) return nil;
+  size_t length = strlen(text);
+  if (length >= UINT_MAX) return nil;
+  NXString *string = [[self alloc] initWithCapacity:length + 1];
+  if (string && ![string appendCString:text]) {
+    [string release];
+    return nil;
+  }
+  return [string autorelease];
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 // LIFECYCLE
@@ -752,4 +765,8 @@
   return _length + 2 + (_length >> 2); // Length + quotes + potential escaping
 }
 
+@end
+
+@implementation NXConstantString (UTF8Boxing)
++ (id)stringWithUTF8String:(const char *)text { return [NXString stringWithUTF8String:text]; }
 @end

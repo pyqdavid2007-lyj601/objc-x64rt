@@ -15,5 +15,8 @@ include(hw/runtime-hw.cmake)
 include(drivers/drivers.cmake)
 
 add_subdirectory(NXFoundation)
+add_executable(CFData_01 CoreFoundation/data.c)
+target_link_libraries(CFData_01 PRIVATE CoreFoundation)
+add_test(NAME CFData_01 COMMAND CFData_01)
 add_subdirectory(NXApplication)
 #include(runtime-pix.cmake)

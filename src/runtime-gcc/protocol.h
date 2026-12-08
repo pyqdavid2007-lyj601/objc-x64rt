@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 #pragma once
 
 #include "api.h"
@@ -11,11 +12,6 @@ typedef struct objc_protocol objc_protocol_t;
 
 ///////////////////////////////////////////////////////////////////////////////////
 // METHODS
-
-/*
- * Initializes the Objective-C runtime protocol table
- */
-void __objc_protocol_init();
 
 /*
  * Register a protocol in the Objective-C runtime.

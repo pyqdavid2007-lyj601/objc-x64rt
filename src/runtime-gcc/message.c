@@ -13,6 +13,35 @@ static struct objc_selector initialize = {"initialize", NULL};
 static struct objc_selector resolve_instance = {"resolveInstanceMethod:", NULL};
 static struct objc_selector resolve_class = {"resolveClassMethod:", NULL};
 static struct objc_selector forwarding = {"forwardingImplementationForSelector:", NULL};
+#if defined(__x86_64__) && defined(__ELF__)
+static struct objc_selector forwarding_target = {"forwardingTargetForSelector:", NULL};
+extern id __objc_forward_target(id, SEL, ...);
+extern bool __objc_is_selector_argument(const void *);
+extern IMP objc_msg_lookup(id, SEL);
+
+IMP __objc_forward_lookup(void **args) {
+  /* In a direct call RSI points to a selector whose first word is an interned
+     name. In an indirect aggregate return RSI points to self whose first word
+     is a class. Stack arguments and the caller's result buffer stay in place. */
+  size_t index = __objc_is_selector_argument(args[1]) ? 0 : 1;
+  id receiver = args[index];
+  SEL selector = args[index + 1];
+  Method method = class_getInstanceMethod(receiver->isa, &forwarding_target);
+  id (*get)(id, SEL, SEL) = (id (*)(id, SEL, SEL))method_getImplementation(method);
+  id target = get(receiver, method_getName(method), selector);
+  if (!target || target == receiver) {
+    sys_panicf("No forwarding target for %s", sel_getName(selector));
+    return NULL;
+  }
+  args[index] = target;
+  return objc_msg_lookup(target, selector);
+}
+#endif
+
+static void finish_initializing(Class *meta) {
+  __atomic_fetch_and(&(*meta)->info, ~((unsigned long)objc_class_flag_initializing), __ATOMIC_RELEASE);
+  objc_sync_exit((id)&(*meta)->info);
+}
 
 static void initialize_class(Class cls) {
   if (cls->superclass)
@@ -25,6 +54,7 @@ static void initialize_class(Class cls) {
   id lock = (id)&meta->info;
   objc_sync_enter(lock);
   if (!(__objc_flags(meta) & (objc_class_flag_initializing | objc_class_flag_initialized))) {
+    __attribute__((cleanup(finish_initializing))) Class initializing = meta;
     __atomic_fetch_or(&meta->info, objc_class_flag_initializing, __ATOMIC_RELAXED);
     Method method = class_getInstanceMethod(meta, &initialize);
     if (method) {
@@ -32,6 +62,7 @@ static void initialize_class(Class cls) {
       call((id)cls, method_getName(method));
     }
     __atomic_fetch_or(&meta->info, objc_class_flag_initialized, __ATOMIC_RELEASE);
+    return;
   }
   objc_sync_exit(lock);
 }
@@ -65,6 +96,10 @@ static IMP lookup(id receiver, Class start, SEL selector) {
     if (imp)
       return imp;
   }
+#if defined(__x86_64__) && defined(__ELF__)
+  if (class_getInstanceMethod(receiver->isa, &forwarding_target))
+    return __objc_forward_target;
+#endif
   sys_panicf("Cannot send %c[%s %s]", class_message ? '+' : '-', cls->name, sel_getName(selector));
   return NULL;
 }
@@ -83,6 +118,13 @@ IMP objc_msg_lookup_super(struct objc_super *super, SEL selector) {
   return super && super->receiver ? lookup(super->receiver, super->superclass, selector)
                                   : (IMP)nil_method;
 }
+
+#if defined(__x86_64__) && defined(__ELF__)
+IMP objc_msg_lookup_stret(id receiver, SEL selector) { return objc_msg_lookup(receiver, selector); }
+IMP objc_msg_lookup_super_stret(struct objc_super *super, SEL selector) {
+  return objc_msg_lookup_super(super, selector);
+}
+#endif
 
 BOOL class_respondsToSelector(Class cls, SEL selector) {
   if (cls && !selector) {

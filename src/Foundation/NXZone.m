@@ -100,17 +100,24 @@ static id defaultZone = nil;
 // INSTANCE METHODS
 
 - (void *)allocWithSize:(size_t)size {
+  return [self allocWithSize:size alignment:_Alignof(max_align_t)];
+}
+
+- (void *)allocWithSize:(size_t)size alignment:(size_t)alignment {
+  if (!alignment || (alignment & (alignment - 1))) return NULL;
+  if (alignment < _Alignof(void *)) alignment = _Alignof(void *);
   void *ptr = NULL;
   @synchronized(self) {
     // Allocate memory from the current arena
-    ptr = objc_arena_alloc_inner((objc_arena_t *)_cur, size);
+    ptr = objc_arena_alloc_aligned((objc_arena_t *)_cur, size, alignment);
     if (ptr == NULL) {
       // If allocation fails, attempt to create a new arena
-      objc_arena_t *new =
-          objc_arena_new((objc_arena_t *)_cur, size > _size ? size : _size);
+      size_t required = objc_arena_required_size(size, alignment);
+      if (!required) return NULL;
+      objc_arena_t *new = objc_arena_new((objc_arena_t *)_cur, required > _size ? required : _size);
       if (new) {
         _cur = new; // Update current arena to the new one
-        ptr = objc_arena_alloc_inner(new, size);
+        ptr = objc_arena_alloc_aligned(new, size, alignment);
       }
     }
 #ifdef DEBUG

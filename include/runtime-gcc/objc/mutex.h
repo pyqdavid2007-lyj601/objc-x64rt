@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0 AND MIT-0
+// Modified by objc-x64rt.
 /**
  * @file mutex.h
  * @brief Object synchronization and locking functions for the Objective-C
@@ -6,6 +7,10 @@
  */
 #pragma once
 #include "runtime.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /**
  * @brief Acquire a lock on the specified object for thread synchronization.
@@ -23,3 +28,7 @@ int objc_sync_enter(id obj);
  * @return 0 on success, or a non-zero error code on failure.
  */
 int objc_sync_exit(id obj);
+
+#ifdef __cplusplus
+}
+#endif
